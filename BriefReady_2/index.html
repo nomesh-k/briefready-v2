@@ -1,0 +1,1768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BriefReady — Turn vague requests into clear briefs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f2f4f7; color: #111827; line-height: 1.5; }
+  .app { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
+
+  /* ---------- Sidebar (Doquo-style) ---------- */
+  .sidebar { background: #fff; border-right: 1px solid #e5e7eb; padding: 18px 14px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; height: 100vh; }
+  .side-logo { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; color: #111827; cursor: pointer; padding: 4px 10px 14px; }
+  .side-logo span { color: #4f46e5; }
+  .side-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #9ca3af; padding: 8px 10px 6px; }
+  .side-nav button { display: block; width: 100%; text-align: left; background: none; border: none; padding: 9px 10px; border-radius: 8px; font-size: 14px; font-weight: 500; color: #4b5563; cursor: pointer; font-family: inherit; }
+  .side-nav button:hover { background: #f3f4f6; color: #111827; }
+  .side-nav button.active { background: #eef2ff; color: #4f46e5; font-weight: 700; }
+
+  /* ---------- Main column + top bar ---------- */
+  .main-col { display: flex; flex-direction: column; min-width: 0; }
+  .topbar { background: #fff; border-bottom: 1px solid #e5e7eb; padding: 13px 28px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 10; }
+  .crumbs { font-size: 14px; color: #6b7280; }
+  .crumbs span { margin: 0 6px; color: #d1d5db; }
+  .crumbs b { color: #111827; font-weight: 600; }
+  .top-actions { margin-left: auto; display: flex; gap: 8px; }
+  .mobile-nav { display: none; background: #fff; border-bottom: 1px solid #e5e7eb; padding: 8px 12px; gap: 6px; overflow-x: auto; position: sticky; top: 57px; z-index: 9; }
+  .mobile-nav button { flex: none; background: none; border: 1px solid #e5e7eb; padding: 7px 12px; border-radius: 99px; font-size: 13px; font-weight: 600; color: #4b5563; cursor: pointer; font-family: inherit; white-space: nowrap; }
+  .mobile-nav button.active { background: #eef2ff; color: #4f46e5; border-color: #c7d2fe; }
+
+  /* ---------- Document area (faint dotted grid, Doquo-style) ---------- */
+  .content { padding: 32px 28px 64px; background-image: radial-gradient(#dfe3ea 1px, transparent 1px); background-size: 22px 22px; flex: 1; }
+  .doc { max-width: 860px; margin: 0 auto; }
+  .view { display: none; }
+  .view.active { display: block; }
+  .eyebrow { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #4f46e5; margin-bottom: 6px; }
+  h1 { font-size: 28px; letter-spacing: -0.5px; font-weight: 800; margin-bottom: 8px; }
+  .sub { color: #6b7280; font-size: 15px; margin-bottom: 20px; }
+  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 24px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(16, 24, 40, 0.05); }
+  textarea { width: 100%; min-height: 120px; border: 1px solid #d1d5db; border-radius: 10px; padding: 14px; font-size: 15px; font-family: inherit; resize: vertical; background: #fff; }
+  textarea:focus { outline: 2px solid #c7d2fe; border-color: #4f46e5; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+  .btn { background: #4f46e5; color: #fff; border: none; padding: 11px 20px; border-radius: 9px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .btn:hover { background: #4338ca; }
+  .btn:disabled { opacity: 0.6; cursor: wait; }
+  .btn.secondary { background: #fff; color: #4f46e5; border: 1px solid #c7d2fe; }
+  .btn.secondary:hover { background: #eef2ff; }
+  .btn.ghost { background: #fff; color: #4b5563; border: 1px solid #e5e7eb; padding: 9px 14px; font-size: 14px; font-weight: 600; }
+  .btn.ghost:hover { color: #111827; border-color: #d1d5db; }
+  .example-chip { background: #f3f4f6; border: 1px dashed #d1d5db; border-radius: 8px; padding: 8px 12px; font-size: 13px; color: #4b5563; cursor: pointer; }
+  .example-chip:hover { border-color: #4f46e5; color: #4f46e5; }
+  .note { font-size: 13px; color: #6b7280; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 10px 12px; margin-top: 14px; }
+
+  /* Callout box (Doquo-style light-grey callout) */
+  .callout { display: flex; gap: 12px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px; margin: 16px 0; }
+  .callout svg { flex: none; margin-top: 2px; }
+  .callout .callout-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #6b7280; margin-bottom: 4px; }
+  .callout blockquote { font-style: italic; color: #374151; font-size: 15px; }
+
+  .score-wrap { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 4px 0 8px; }
+  .score-num { font-size: 34px; font-weight: 800; letter-spacing: -1px; }
+  .score-num small { font-size: 16px; color: #6b7280; font-weight: 600; }
+  .bar { flex: 1; min-width: 180px; height: 10px; background: #e5e7eb; border-radius: 99px; overflow: hidden; }
+  .bar > div { height: 100%; background: #4f46e5; border-radius: 99px; transition: width 0.4s ease; }
+  .score-text { font-size: 14px; color: #6b7280; font-weight: 600; }
+  .section-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: #6b7280; margin: 24px 0 10px; }
+  .field { border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; background: #fff; }
+  .field-top { display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+  .field-label { font-size: 13px; font-weight: 600; color: #6b7280; }
+  .field-value { font-size: 16px; font-weight: 600; margin-top: 2px; }
+  .field-value input { font-size: 16px; font-weight: 600; padding: 6px 8px; border: 1px solid #4f46e5; border-radius: 6px; width: 100%; font-family: inherit; }
+  .chip { font-size: 11px; font-weight: 800; letter-spacing: 0.05em; padding: 3px 8px; border-radius: 99px; margin-left: auto; white-space: nowrap; }
+  .chip.confirmed { background: #dcfce7; color: #15803d; }
+  .chip.assumed { background: #fef3c7; color: #b45309; }
+  .chip.missing { background: #ffe4e6; color: #be123c; }
+  .source { font-size: 13px; color: #6b7280; margin-top: 6px; }
+  .source b { color: #374151; }
+  .field-note { font-size: 13px; color: #b45309; background: #fffbeb; border-radius: 6px; padding: 6px 10px; margin-top: 8px; }
+  .field-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .q-item { border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; background: #fff; }
+  .q-text { font-size: 15px; font-weight: 600; }
+  .q-answer { display: flex; gap: 8px; margin-top: 10px; }
+  .q-answer input { flex: 1; border: 1px solid #d1d5db; border-radius: 8px; padding: 9px 12px; font-size: 14px; font-family: inherit; }
+  .q-answer input:focus { outline: 2px solid #c7d2fe; border-color: #4f46e5; }
+  .client-hero { text-align: center; padding: 10px 0 4px; }
+  .client-hero .big { font-size: 40px; margin-bottom: 4px; }
+  .client-narrow { max-width: 600px; margin: 0 auto; }
+  .saved-item { border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; cursor: pointer; background: #fff; }
+  .saved-item:hover { border-color: #4f46e5; }
+  .saved-item .t { font-weight: 700; }
+  .saved-item .m { font-size: 13px; color: #6b7280; }
+  .empty { color: #6b7280; font-size: 14px; padding: 8px 0; }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: #111827; color: #fff; padding: 10px 18px; border-radius: 99px; font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: all 0.25s ease; z-index: 50; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  body.client-mode .app { grid-template-columns: 1fr; }
+  body.client-mode .sidebar, body.client-mode .topbar, body.client-mode .mobile-nav { display: none; }
+  .q-text { display: block; font-size: 15px; font-weight: 600; }
+  .q-answer input { min-height: 44px; font-size: max(1rem, 1em); }
+  .q-answer input:focus-visible, .btn:focus-visible { outline: 3px solid #4f46e5; outline-offset: 2px; }
+  .q-answer input:is(:user-invalid, .user-invalid-fallback) { border-color: #be123c; background: #fff1f2; }
+  .q-error { margin-top: 6px; font-size: 13px; font-weight: 600; color: #be123c; }
+  .client-status { border-radius: 10px; padding: 11px 14px; font-size: 14px; font-weight: 600; margin-bottom: 14px; background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+  .client-status.error { background: #fff1f2; color: #be123c; border-color: #fecdd3; }
+  .chat-history { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+  .chat-msg { border-radius: 12px; padding: 12px 14px; border: 1px solid #e5e7eb; background: #f9fafb; }
+  .chat-msg.user { background: #eef2ff; border-color: #c7d2fe; }
+  .chat-role { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #6b7280; margin-bottom: 4px; }
+  .chat-msg.user .chat-role { color: #4338ca; }
+  .chat-text { font-size: 14px; color: #111827; white-space: pre-wrap; }
+  .ai-suggestions-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .ai-suggestion-card { background: #fff; border: 1px solid #fde68a; border-radius: 10px; padding: 12px 14px; }
+  .ai-suggestion-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .ai-suggestion-field { font-size: 13px; font-weight: 700; color: #374151; }
+  .ai-suggestion-val { font-size: 15px; font-weight: 600; color: #111827; margin-bottom: 4px; }
+  .ai-suggestion-reason { font-size: 13px; color: #6b7280; }
+  .ai-suggestion-status { font-size: 12px; font-weight: 700; color: #6b7280; margin-top: 8px; }
+  .ai-suggestion-status.accepted { color: #b45309; }
+  .chat-compose { display: flex; gap: 10px; align-items: flex-end; }
+  .chat-compose textarea { flex: 1; min-height: 60px; font-size: max(1rem, 1em); }
+  .chat-compose textarea:is(:user-invalid, .user-invalid-fallback) { border-color: #be123c; background: #fff1f2; }
+  @media (max-width: 860px) {
+    .chat-compose { flex-direction: column; align-items: stretch; }
+  }
+  footer { text-align: center; color: #9ca3af; font-size: 12px; padding: 20px; }
+  @media (max-width: 860px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .mobile-nav { display: flex; }
+    .content { padding: 22px 16px 56px; }
+    .topbar { padding: 12px 16px; }
+    h1 { font-size: 23px; }
+    .score-num { font-size: 28px; }
+    .card { padding: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="side-logo" onclick="showView('paste')">Brief<span>Ready</span></div>
+    <div class="side-label">Pages</div>
+    <nav class="side-nav">
+      <button data-view="paste" class="active" onclick="showView('paste')">New Brief</button>
+      <button data-view="brief" onclick="goBrief()">Brief Review</button>
+      <button data-view="client" onclick="goClient()">Client Questions</button>
+      <button data-view="saved" onclick="showView('saved')">My Briefs</button>
+    </nav>
+  </aside>
+
+  <div class="main-col">
+    <header class="topbar">
+      <div class="crumbs">All Briefs <span>/</span> <b id="crumb-name">New Brief</b></div>
+      <div class="top-actions">
+        <button type="button" class="btn ghost" onclick="shareClientLink()">Share</button>
+        <button type="button" class="btn" onclick="previewClientLink()">Preview client link</button>
+      </div>
+    </header>
+
+    <nav class="mobile-nav">
+      <button data-view="paste" class="active" onclick="showView('paste')">New Brief</button>
+      <button data-view="brief" onclick="goBrief()">Brief Review</button>
+      <button data-view="client" onclick="goClient()">Client Questions</button>
+      <button data-view="saved" onclick="showView('saved')">My Briefs</button>
+    </nav>
+
+    <main class="content">
+      <div class="doc">
+
+        <!-- ============ SCREEN A: PASTE ============ -->
+        <section id="view-paste" class="view active">
+          <div class="eyebrow">New Brief</div>
+          <h1>Turn a vague request into a clear brief.</h1>
+          <p class="sub">Paste the client message exactly as you received it. BriefReady separates what is confirmed from what is assumed and what is still missing.</p>
+          <div class="card">
+            <textarea id="request-input" placeholder="Paste the client message here, exactly as you received it..."></textarea>
+            <div class="row">
+              <button class="btn" id="generate-btn" onclick="generateBrief()">Generate brief</button>
+              <span class="example-chip" onclick="useExample()">Try the boutique example &darr;</span>
+            </div>
+            <div class="note">Rule-based parser: extracts Confirmed facts (with exact source phrases), Assumed interpretations (with what is unclear), and Missing questions from your pasted text.</div>
+          </div>
+        </section>
+
+        <!-- ============ SCREEN B: BRIEF REVIEW ============ -->
+        <section id="view-brief" class="view">
+          <div class="eyebrow">Project Brief</div>
+          <h1 id="brief-title">Project Brief</h1>
+          <p class="sub">Review every field. Accept or correct the assumptions — nothing assumed is ever shown as fact.</p>
+          <div class="card">
+            <div class="score-wrap">
+              <div class="score-num"><span id="score-num">62</span><small>%</small></div>
+              <div class="bar"><div id="score-bar" style="width:62%"></div></div>
+              <div class="score-text" id="score-text">62% complete — 5 questions left</div>
+            </div>
+            <div class="callout">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.4 1 2.3h6c0-.9.4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>
+              <div>
+                <div class="callout-label">Original request</div>
+                <blockquote id="original-quote"></blockquote>
+              </div>
+            </div>
+            <div class="note" id="static-note" style="display:none"></div>
+            <div id="fields-wrap"></div>
+            <div class="section-title">Open questions — ask the client</div>
+            <div id="questions-wrap"></div>
+            <div class="row" style="margin-top:18px">
+              <button class="btn" onclick="copyBrief()">Copy brief</button>
+              <button class="btn secondary" onclick="downloadBrief()">Download (.md)</button>
+              <button class="btn secondary" onclick="saveBrief()">Save brief</button>
+              <button type="button" class="btn secondary" onclick="previewClientLink()">Preview client link</button>
+            </div>
+          </div>
+
+          <div class="card" id="brief-chat-card">
+            <div class="section-title" style="margin-top:0">Ask AI about this brief</div>
+            <p class="sub" style="margin-bottom:14px">Ask follow-up questions about gaps or options. Any suggestion stays tagged as <b>AI suggestion — not confirmed</b> until you confirm it.</p>
+            <div id="brief-chat-history" class="chat-history" aria-live="polite"></div>
+            <div id="brief-chat-status" class="client-status error" role="status" aria-live="polite" hidden></div>
+            <form id="brief-chat-form" novalidate>
+              <label for="brief-chat-input" class="field-label" style="display:block; margin-bottom:6px">Ask a question about this brief</label>
+              <div class="chat-compose">
+                <textarea id="brief-chat-input" rows="2" placeholder="e.g. What should we ask or assume for target customers or budget?" required aria-invalid="false"></textarea>
+                <button type="submit" class="btn" id="brief-chat-send">Send</button>
+              </div>
+              <div class="q-error" id="brief-chat-err" hidden>Please type a question before sending.</div>
+            </form>
+          </div>
+        </section>
+
+        <!-- ============ SCREEN C: CLIENT QUESTIONS ============ -->
+        <section id="view-client" class="view">
+          <div class="client-narrow">
+            <div class="client-hero">
+              <div class="big">&#9998;</div>
+              <div class="eyebrow" style="text-align:center">Client Questions — no login needed</div>
+              <h1 id="client-heading">Client questions — about 2 minutes.</h1>
+              <p class="sub">Your answers go straight back into the brief.</p>
+            </div>
+            <div class="card">
+              <div id="client-questions-wrap"></div>
+              <div class="row">
+                <button class="btn" onclick="submitClientAnswers()">Send answers</button>
+                <button class="btn secondary" onclick="showView('brief')">Back to brief</button>
+              </div>
+              <div id="client-thanks" style="display:none; margin-top:14px; font-weight:700; color:#15803d;">Thanks — your answers are in the brief now. The freelancer will confirm the updated brief with you.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ MY BRIEFS ============ -->
+        <section id="view-saved" class="view">
+          <div class="eyebrow">Saved</div>
+          <h1>My Briefs</h1>
+          <p class="sub">Saved briefs, reopened and edited later. (Step 1 stores them in this browser; the backend will move them to SQLite.)</p>
+          <div id="saved-wrap"></div>
+        </section>
+
+        <!-- ============ CLIENT LINK VIEW (?client=<id>) ============ -->
+        <section id="view-client-link" class="view">
+          <div class="client-narrow">
+            <div class="client-hero">
+              <div class="big">&#9998;</div>
+              <div class="eyebrow" style="text-align:center">Client Questions — no login needed</div>
+              <h1 id="client-link-heading">Questions for your project brief</h1>
+              <p class="sub" id="client-link-for">Loading brief details…</p>
+            </div>
+            <div class="card">
+              <div id="client-link-status" class="client-status" role="status" aria-live="polite" hidden></div>
+              <div id="client-link-body">
+                <div class="empty">Loading questions…</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+    <footer>BriefReady — built in the CodeCrafters India 2026 Round 2 window. AI tools disclosed: ChatGPT + Antigravity.</footer>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+var SAMPLE_REQUEST = "I need a website for my boutique, something premium, with online booking.";
+var score = 62, questionsLeft = 5;
+var briefGenerated = false;
+var currentRequestText = SAMPLE_REQUEST;
+var fields = [];
+var currentBriefId = null;
+var chatHistoryByBrief = {};
+var activeChatKey = "draft";
+
+var SECTION_ORDER = ["Project goal", "Business", "Features", "Pages & content", "Style direction", "Budget", "Timeline"];
+var CRUMB_NAMES = { paste: "New Brief", brief: "Project Brief", client: "Client Questions", saved: "My Briefs" };
+
+/* ---------- Rule-based parser (no AI) ---------- */
+var PROJECT_TYPE_RULES = [
+  { regex: /\b(?:e-?commerce\s+store|online\s+store|e-?commerce)\b/i, kind: "web" },
+  { regex: /\bmobile\s+apps?\b/i, kind: "app" },
+  { regex: /\bweb\s+apps?\b/i, kind: "app" },
+  { regex: /\blanding\s+pages?\b/i, kind: "web" },
+  { regex: /\bweb\s*sites?\b/i, kind: "web" },
+  { regex: /\blogos?\b/i, kind: "design" },
+  { regex: /\bposters?\b/i, kind: "design" },
+  { regex: /\bapps?\b/i, kind: "generic-app" }
+];
+
+var FEATURE_RULES = [
+  { id: "booking", regex: /\b(?:online\s+|class\s+|appointment\s+|table\s+)?bookings?\b/i, detailId: "bookingDetails", detailLabel: "Booking details" },
+  { id: "payment", regex: /\b(?:online\s+)?payments?\b|\bcheckout\b|\bpayment\s+gateway\b/i },
+  { id: "contactForm", regex: /\bcontact\s+forms?\b|\benquiry\s+forms?\b|\binquiry\s+forms?\b/i },
+  { id: "gallery", regex: /\b(?:photo\s+|image\s+|portfolio\s+)?galler(?:y|ies)\b/i },
+  { id: "blog", regex: /\bblogs?\b/i },
+  { id: "auth", regex: /\b(?:login\s*\/\s*signup|login|log\s*in|sign\s*up|signup|user\s+accounts?)\b/i },
+  { id: "search", regex: /\bsearch(?:\s+bar|\s+box)?\b/i },
+  { id: "map", regex: /\b(?:google\s+maps?|location\s+map|maps?)\b/i },
+  { id: "chat", regex: /\b(?:live\s+chat|chatbot|chat\s+support|chat)\b/i }
+];
+
+var STYLE_RULES = [
+  { key: "premium", regex: /\bpremium\b/i, interpretation: "minimal, elegant layout", unclear: "\u201CPremium\u201D could mean luxury minimal, bold fashion editorial, or traditional rich. Reference sites needed." },
+  { key: "modern", regex: /\bmodern(?:\s+look)?\b/i, interpretation: "clean layout, simple typography, generous whitespace", unclear: "\u201CModern\u201D is subjective — could mean sleek dark tech, warm minimalist, or vibrant contemporary. Reference examples needed." },
+  { key: "minimal", regex: /\bminimal(?:ist)?\b/i, interpretation: "uncluttered layout, whitespace, limited palette", unclear: "\u201CMinimal\u201D can range from stark monochrome to warm editorial. Clarify colours and imagery preference." },
+  { key: "bold", regex: /\bbold\b/i, interpretation: "strong typography, high contrast, striking visuals", unclear: "\u201CBold\u201D could mean vibrant colours, oversized typography, or high-energy layouts. Reference examples needed." },
+  { key: "elegant", regex: /\belegant\b/i, interpretation: "refined typography, balanced spacing, muted tones", unclear: "\u201CElegant\u201D can mean classic serif luxury or soft contemporary. Clarify preferred colour palette and references." },
+  { key: "colourful", regex: /\bcolou?rful\b/i, interpretation: "vibrant palette, expressive accents", unclear: "\u201CColourful\u201D is broad — unclear which brand colours to use and how playful vs. professional it should feel." },
+  { key: "traditional", regex: /\btraditional\b/i, interpretation: "classic structure, heritage motifs, familiar layout", unclear: "\u201CTraditional\u201D varies by culture and industry — clarify specific colours, fonts, or cultural motifs expected." }
+];
+
+var BUDGET_PATTERNS = [
+  /(?:\bbudget\s+(?:of|is|around|about|:)?\s*)?(?:(?:₹|\$|rs\.?|inr|usd)\s*\d+(?:,\d+)*(?:\.\d+)?(?:\s*(?:k|lakh|lakhs|cr|crore|crores))?(?:\s*(?:-|–|\bto\b)\s*(?:₹|\$|rs\.?|inr|usd)?\s*\d+(?:,\d+)*(?:\.\d+)?(?:\s*(?:k|lakh|lakhs|cr|crore|crores))?)?|\b\d+(?:,\d+)*(?:\.\d+)?\s*(?:rupees|rs\.?|inr|dollars|usd)\b(?:\s*(?:-|–|\bto\b)\s*\d+(?:,\d+)*(?:\.\d+)?\s*(?:rupees|rs\.?|inr|dollars|usd)\b)?)/i,
+  /\bbudget\s+(?:of|is|around|about|:)?\s*(\d+(?:,\d+)*(?:\.\d+)?(?:\s*(?:k|lakh|lakhs|cr|crore|crores))?(?:\s*(?:-|–|\bto\b)\s*\d+(?:,\d+)*(?:\.\d+)?(?:\s*(?:k|lakh|lakhs|cr|crore|crores))?)?)\b/i
+];
+
+var DATE_PATTERNS = [
+  /\b\d{4}-\d{1,2}-\d{1,2}\b/i,
+  /\b\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4}\b/i,
+  /\b(?:(?:by|before|on|around)\s+)?\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:\s*,?\s*\d{4})?\b/i,
+  /\b(?:(?:by|before|on|around)\s+)?(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?(?:\s*,?\s*\d{4})?\b/i,
+  /\b(?:by|before|end\s+of|in)\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:\s+\d{4})?\b/i,
+  /\b(?:by|before|within|in)\s+(?:the\s+)?(?:next|this)\s+(?:week|month|weekend|year)\b/i,
+  /\b(?:by|before|within|in)\s+(?:\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:days?|weeks?|months?)\b/i,
+  /\b(?:by|before)\s+(?:tomorrow|tonight|end\s+of\s+(?:the\s+|this\s+)?(?:week|month))\b/i
+];
+
+function capFirst(s) {
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
+}
+
+function quotePhrase(s) {
+  return "\u201C" + s + "\u201D";
+}
+
+function normalizeProjectLabel(raw) {
+  var lower = raw.trim().toLowerCase().replace(/\s+/g, " ");
+  if (lower === "websites" || lower === "web site" || lower === "web sites") return "Website";
+  if (lower === "logos") return "Logo";
+  if (lower === "posters") return "Poster";
+  if (lower === "apps") return "App";
+  if (lower === "mobile apps") return "Mobile app";
+  if (lower === "web apps") return "Web app";
+  if (lower === "landing pages") return "Landing page";
+  if (lower === "e-commerce" || lower === "ecommerce") return "E-commerce";
+  return capFirst(raw.trim().replace(/\s+/g, " "));
+}
+
+function parseRequest(text) {
+  var parsed = [];
+  var projectKind = "unknown";
+  var projectNoun = "project";
+
+  // 1. Project type
+  var ptMatch = null;
+  for (var i = 0; i < PROJECT_TYPE_RULES.length; i++) {
+    var m = text.match(PROJECT_TYPE_RULES[i].regex);
+    if (m) {
+      ptMatch = m;
+      projectKind = PROJECT_TYPE_RULES[i].kind;
+      break;
+    }
+  }
+
+  if (ptMatch) {
+    var ptValue = normalizeProjectLabel(ptMatch[0]);
+    projectNoun = ptValue.toLowerCase();
+    parsed.push({
+      id: "projectType",
+      section: "Project goal",
+      label: "Project type",
+      value: ptValue,
+      state: "CONFIRMED",
+      source: quotePhrase(ptMatch[0])
+    });
+    if (projectKind === "generic-app") {
+      parsed.push({
+        id: "platform",
+        section: "Project goal",
+        label: "App platform",
+        value: "",
+        state: "MISSING",
+        question: "Should this app be a mobile app (iOS/Android), a web app, or both?"
+      });
+    }
+  } else {
+    parsed.push({
+      id: "projectType",
+      section: "Project goal",
+      label: "Project type",
+      value: "",
+      state: "MISSING",
+      question: "What do you need built or designed — for example a website, web app, mobile app, logo, or landing page?"
+    });
+  }
+
+  // 2. Business (word after "for my" / "for our")
+  var bizMatch = text.match(/\bfor\s+(?:my|our)\s+(?:new\s+|small\s+|local\s+|online\s+)?([a-z][a-z0-9'-]*(?:\s+(?:shop|store|studio|clinic|salon|cafe|bakery|gym|boutique|restaurant|brand|company|business|agency|practice|center|centre))?)/i);
+  var bizName = "";
+  if (bizMatch) {
+    bizName = capFirst(bizMatch[1].trim());
+    parsed.push({
+      id: "business",
+      section: "Business",
+      label: "Business",
+      value: bizName,
+      state: "CONFIRMED",
+      source: quotePhrase(bizMatch[0])
+    });
+  } else {
+    parsed.push({
+      id: "business",
+      section: "Business",
+      label: "Business",
+      value: "",
+      state: "MISSING",
+      question: "What kind of business or organization is this for?"
+    });
+  }
+
+  // Target customers (always clarify unless explicitly captured)
+  parsed.push({
+    id: "customers",
+    section: "Business",
+    label: "Target customers",
+    value: "",
+    state: "MISSING",
+    question: bizName
+      ? ("What kind of " + bizName.toLowerCase() + " is it, and who are your target customers?")
+      : "Who are your target customers or audience?"
+  });
+
+  // 3. Features
+  var foundFeatures = [];
+  FEATURE_RULES.forEach(function (rule) {
+    var fm = text.match(rule.regex);
+    if (!fm) return;
+    foundFeatures.push(rule.id);
+    var featVal = capFirst(fm[0].trim().replace(/\s+/g, " "));
+    parsed.push({
+      id: rule.id,
+      section: "Features",
+      label: "Feature",
+      value: featVal,
+      state: "CONFIRMED",
+      source: quotePhrase(fm[0])
+    });
+    if (rule.id === "booking") {
+      var isClass = /class/i.test(fm[0]);
+      parsed.push({
+        id: "bookingDetails",
+        section: "Features",
+        label: "Booking details",
+        value: "",
+        state: "MISSING",
+        question: isClass
+          ? "What does class booking involve — schedules, trainer selection, or capacity limits?"
+          : "What does " + featVal.toLowerCase() + " involve — appointments, trials, or consultations?"
+      });
+    }
+  });
+
+  if (!foundFeatures.length && projectKind !== "design") {
+    parsed.push({
+      id: "features",
+      section: "Features",
+      label: "Features needed",
+      value: "",
+      state: "MISSING",
+      question: "What key features do you need — for example booking, payment, contact form, gallery, or login?"
+    });
+  }
+
+  // 4. Pages & content / deliverables
+  if (projectKind === "design") {
+    parsed.push({
+      id: "deliverables",
+      section: "Pages & content",
+      label: "Usage & deliverables",
+      value: "",
+      state: "MISSING",
+      question: "Where will the " + projectNoun + " be used (signage, packaging, website, social media), and which file formats do you need?"
+    });
+  } else if (projectKind === "app" || projectKind === "generic-app") {
+    parsed.push({
+      id: "pages",
+      section: "Pages & content",
+      label: "Screens needed",
+      value: "",
+      state: "MISSING",
+      question: "Which main screens or sections do you need in the " + projectNoun + "?"
+    });
+  } else {
+    parsed.push({
+      id: "pages",
+      section: "Pages & content",
+      label: "Pages needed",
+      value: "",
+      state: "MISSING",
+      question: "Which pages do you need — for example Home, About, Services, Contact?"
+    });
+  }
+
+  // 5. Style (ANY style word found is ASSUMED, never CONFIRMED)
+  var matchedStyles = [];
+  STYLE_RULES.forEach(function (sr) {
+    var sm = text.match(sr.regex);
+    if (sm) {
+      matchedStyles.push({ rule: sr, exact: sm[0] });
+    }
+  });
+
+  if (matchedStyles.length) {
+    var styleTitles = matchedStyles.map(function (item) { return capFirst(item.rule.key); }).join(" & ");
+    var styleInterp = matchedStyles.map(function (item) { return item.rule.interpretation; }).join("; ");
+    var styleSources = matchedStyles.map(function (item) { return quotePhrase(item.exact); }).join(", ");
+    var styleNotes = matchedStyles.map(function (item) { return item.rule.unclear; }).join(" ");
+    parsed.push({
+      id: "style",
+      section: "Style direction",
+      label: "Style",
+      value: styleTitles + " — " + styleInterp,
+      state: "ASSUMED",
+      source: styleSources,
+      note: styleNotes
+    });
+  } else {
+    parsed.push({
+      id: "style",
+      section: "Style direction",
+      label: "Style",
+      value: "",
+      state: "MISSING",
+      question: "What look and feel do you want — for example modern, minimal, bold, elegant, colourful, or traditional? Any reference examples?"
+    });
+  }
+
+  // 6. Budget
+  var budgetMatch = null;
+  var budgetValue = "";
+  for (var b = 0; b < BUDGET_PATTERNS.length; b++) {
+    var bm = text.match(BUDGET_PATTERNS[b]);
+    if (bm) {
+      budgetMatch = bm;
+      budgetValue = bm[1]
+        ? bm[1].trim()
+        : bm[0].replace(/^\s*budget\s+(?:of|is|around|about|:)?\s*/i, "").trim();
+      break;
+    }
+  }
+
+  if (budgetMatch) {
+    parsed.push({
+      id: "budget",
+      section: "Budget",
+      label: "Budget",
+      value: budgetValue,
+      state: "CONFIRMED",
+      source: quotePhrase(budgetMatch[0].trim())
+    });
+  } else {
+    parsed.push({
+      id: "budget",
+      section: "Budget",
+      label: "Budget",
+      value: "",
+      state: "MISSING",
+      question: "What is your budget for the " + projectNoun + "?"
+    });
+  }
+
+  // 7. Launch date / timeline
+  var dateMatch = null;
+  for (var d = 0; d < DATE_PATTERNS.length; d++) {
+    var dm = text.match(DATE_PATTERNS[d]);
+    if (dm) {
+      dateMatch = dm;
+      break;
+    }
+  }
+
+  if (dateMatch) {
+    parsed.push({
+      id: "launchDate",
+      section: "Timeline",
+      label: "Launch date",
+      value: capFirst(dateMatch[0].trim()),
+      state: "CONFIRMED",
+      source: quotePhrase(dateMatch[0].trim())
+    });
+  } else {
+    parsed.push({
+      id: "launchDate",
+      section: "Timeline",
+      label: "Launch date",
+      value: "",
+      state: "MISSING",
+      question: "By when do you want the " + projectNoun + " to be ready?"
+    });
+  }
+
+  return parsed;
+}
+
+function computeInitialScore(parsedFields) {
+  var missingCount = parsedFields.filter(function (f) { return f.state === "MISSING"; }).length;
+  var assumedCount = parsedFields.filter(function (f) { return f.state === "ASSUMED"; }).length;
+  return {
+    questionsLeft: missingCount,
+    score: Math.max(0, Math.min(100, 100 - (missingCount * 7) - (assumedCount * 3)))
+  };
+}
+
+function briefShortTitle() {
+  var biz = (fields.find(function (f) { return f.id === "business" && f.state !== "MISSING"; }) || {}).value || "";
+  var pt = (fields.find(function (f) { return f.id === "projectType" && f.state !== "MISSING"; }) || {}).value || "";
+  return [biz, pt].filter(Boolean).map(function (part) {
+    return capFirst(part.trim());
+  }).join(" ");
+}
+
+function briefTitleText() {
+  var shortTitle = briefShortTitle();
+  return shortTitle ? (shortTitle + " — Project Brief") : "Project Brief";
+}
+
+function showView(name) {
+  document.querySelectorAll(".view").forEach(function (v) { v.classList.remove("active"); });
+  document.getElementById("view-" + name).classList.add("active");
+  document.querySelectorAll(".side-nav button, .mobile-nav button").forEach(function (b) {
+    b.classList.toggle("active", b.getAttribute("data-view") === name);
+  });
+  document.getElementById("crumb-name").textContent = (name === "brief" && briefGenerated) ? briefTitleText() : (CRUMB_NAMES[name] || name);
+  if (name === "saved") renderSaved();
+  if (name === "client") renderClientQuestions();
+  window.scrollTo(0, 0);
+}
+
+function goBrief() {
+  if (!briefGenerated) { toast("Generate a brief first."); return; }
+  showView("brief");
+}
+function goClient() {
+  if (!briefGenerated) { toast("Generate a brief first."); return; }
+  showView("client");
+}
+
+function useExample() {
+  document.getElementById("request-input").value = SAMPLE_REQUEST;
+  document.getElementById("request-input").focus();
+}
+
+var DEFAULT_PROD_API = "https://briefready-blbe.onrender.com";
+
+function parseApiBase() {
+  var params = typeof URLSearchParams !== "undefined" ? new URLSearchParams(window.location.search) : null;
+  var override = params ? params.get("api") : "";
+  if (override) return override.replace(/\/+$/, "");
+  var host = window.location.hostname || "";
+  var origin = window.location.origin || "";
+  if (!host || host === "localhost" || host === "127.0.0.1") {
+    if (origin.indexOf(":8000") !== -1) return "";
+    return "http://127.0.0.1:8000";
+  }
+  return DEFAULT_PROD_API;
+}
+
+function normalizeBackendField(f) {
+  var src = f.source ? String(f.source).trim() : "";
+  if (src && src.charAt(0) !== "\u201C") src = quotePhrase(src);
+  return {
+    id: String(f.id || "field"),
+    section: String(f.section || "Project goal"),
+    label: String(f.label || "Detail"),
+    value: f.value ? String(f.value) : "",
+    state: f.state || "MISSING",
+    source: src || "",
+    question: f.question ? String(f.question) : "",
+    note: f.note ? String(f.note) : ""
+  };
+}
+
+function finishGenerateBrief(parsedFields, parsedScore, parsedQuestionsLeft) {
+  var btn = document.getElementById("generate-btn");
+  fields = parsedFields;
+  score = parsedScore;
+  questionsLeft = parsedQuestionsLeft;
+  currentBriefId = null;
+  activeChatKey = "draft";
+  chatHistoryByBrief[activeChatKey] = [];
+  btn.disabled = false;
+  btn.textContent = "Generate brief";
+  briefGenerated = true;
+  renderBrief();
+  renderBriefChat();
+  showView("brief");
+}
+
+function generateBrief() {
+  var text = document.getElementById("request-input").value.trim();
+  if (!text) { toast("Paste a request first."); return; }
+  currentRequestText = text;
+  var btn = document.getElementById("generate-btn");
+  btn.disabled = true; btn.textContent = "Analysing…";
+  document.getElementById("static-note").style.display = "none";
+  document.getElementById("original-quote").textContent = "\u201C" + text + "\u201D";
+
+  var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  var timerId = controller ? setTimeout(function () { controller.abort(); }, 8000) : null;
+
+  fetch(parseApiBase() + "/api/parse", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ request_text: text }),
+    signal: controller ? controller.signal : undefined
+  })
+    .then(function (resp) {
+      if (!resp.ok) throw new Error("Backend unavailable");
+      return resp.json();
+    })
+    .then(function (data) {
+      if (timerId) clearTimeout(timerId);
+      if (!data || !Array.isArray(data.fields) || !data.fields.length) {
+        throw new Error("Empty parse response");
+      }
+      var normalized = data.fields.map(normalizeBackendField);
+      var missingCount = normalized.filter(function (f) { return f.state === "MISSING"; }).length;
+      var computedScore = typeof data.score === "number" ? data.score : computeInitialScore(normalized).score;
+      var computedLeft = typeof data.questions_left === "number" ? data.questions_left : missingCount;
+      finishGenerateBrief(normalized, computedScore, computedLeft);
+    })
+    .catch(function () {
+      if (timerId) clearTimeout(timerId);
+      var fallbackFields = parseRequest(text);
+      var initial = computeInitialScore(fallbackFields);
+      finishGenerateBrief(fallbackFields, initial.score, initial.questionsLeft);
+    });
+}
+
+function chip(state) {
+  return '<span class="chip ' + state.toLowerCase() + '">' + state + "</span>";
+}
+
+function renderBrief() {
+  var titleEl = document.getElementById("brief-title");
+  if (titleEl) titleEl.textContent = briefTitleText();
+  var html = "";
+  SECTION_ORDER.forEach(function (section) {
+    var sectionFields = fields.filter(function (f) { return f.section === section; });
+    if (!sectionFields.length) return;
+    html += '<div class="section-title">' + section + "</div>";
+    sectionFields.forEach(function (f) {
+      html += '<div class="field" id="field-' + f.id + '">';
+      html += '<div class="field-top"><div><div class="field-label">' + f.label + "</div>";
+      if (f.state === "MISSING") {
+        html += '<div class="field-value" style="color:#be123c; font-weight:600;">Not stated yet</div>';
+      } else {
+        html += '<div class="field-value" id="value-' + f.id + '">' + escapeHtml(f.value) + "</div>";
+      }
+      html += "</div>" + chip(f.state) + "</div>";
+      if (f.source) html += '<div class="source">Source: <b>' + escapeHtml(f.source) + "</b></div>";
+      if (f.note) html += '<div class="field-note">' + escapeHtml(f.note) + "</div>";
+      if (f.question) html += '<div class="source">Question for the client: <b>' + escapeHtml(f.question) + "</b></div>";
+      html += '<div class="field-actions">';
+      if (f.state !== "MISSING") html += '<button class="btn ghost" onclick="editField(\'' + f.id + "')\">Edit</button>";
+      if (f.state === "ASSUMED") {
+        html += '<button class="btn ghost" onclick="acceptField(\'' + f.id + "')\">Accept</button>";
+        html += '<button class="btn ghost" onclick="rejectField(\'' + f.id + "')\">Reject</button>";
+      }
+      html += "</div></div>";
+    });
+  });
+  document.getElementById("fields-wrap").innerHTML = html;
+  renderQuestions();
+  updateScore();
+}
+
+function renderQuestions() {
+  var missing = fields.filter(function (f) { return f.state === "MISSING"; });
+  var wrap = document.getElementById("questions-wrap");
+  if (!missing.length) {
+    wrap.innerHTML = '<div class="empty">No open questions — every field is confirmed or assumed. The brief is ready to quote.</div>';
+    return;
+  }
+  wrap.innerHTML = missing.map(function (f) {
+    return '<div class="q-item"><div class="q-text">' + escapeHtml(f.question) + '</div>' +
+      '<div class="q-answer"><input id="ans-' + f.id + '" placeholder="Type the client\u2019s answer…">' +
+      '<button class="btn" onclick="answerField(\'' + f.id + "')\">Save answer</button></div></div>";
+  }).join("");
+}
+
+function renderClientQuestions() {
+  var missing = fields.filter(function (f) { return f.state === "MISSING"; });
+  var heading = document.getElementById("client-heading");
+  if (heading) {
+    heading.textContent = missing.length
+      ? (missing.length + " short question" + (missing.length === 1 ? "" : "s") + " — about 2 minutes.")
+      : "All questions answered.";
+  }
+  var wrap = document.getElementById("client-questions-wrap");
+  if (!missing.length) {
+    wrap.innerHTML = '<div class="empty">All questions answered — thank you.</div>';
+    return;
+  }
+  wrap.innerHTML = missing.map(function (f, i) {
+    return '<div class="q-item"><div class="q-text">Q' + (i + 1) + ". " + escapeHtml(f.question) + '</div>' +
+      '<div class="q-answer"><input id="cans-' + f.id + '" placeholder="Your answer…"></div></div>';
+  }).join("");
+  document.getElementById("client-thanks").style.display = "none";
+}
+
+function submitClientAnswers() {
+  var answered = 0;
+  fields.forEach(function (f) {
+    if (f.state !== "MISSING") return;
+    var input = document.getElementById("cans-" + f.id);
+    if (input && input.value.trim()) { applyAnswer(f, input.value.trim(), "Client answer"); answered++; }
+  });
+  if (!answered) { toast("Answer at least one question first."); return; }
+  document.getElementById("client-thanks").style.display = "block";
+  renderBrief();
+  toast(answered + " answer" + (answered > 1 ? "s" : "") + " added to the brief.");
+}
+
+function answerField(id) {
+  var f = fields.find(function (x) { return x.id === id; });
+  var input = document.getElementById("ans-" + id);
+  if (!input || !input.value.trim()) { toast("Type the answer first."); return; }
+  applyAnswer(f, input.value.trim(), "Client answer");
+  renderBrief();
+  toast("Answer saved — field is now Confirmed.");
+}
+
+function applyAnswer(f, text, source) {
+  f.value = text; f.state = "CONFIRMED"; f.source = source; f.question = "";
+  questionsLeft = Math.max(0, questionsLeft - 1);
+  score = Math.min(100, score + 7);
+}
+
+function acceptField(id) {
+  var f = fields.find(function (x) { return x.id === id; });
+  f.state = "CONFIRMED"; f.source = "Confirmed by freelancer"; f.note = "";
+  score = Math.min(100, score + 3);
+  renderBrief();
+  toast("Assumption accepted — now Confirmed.");
+}
+
+function rejectField(id) {
+  var idx = fields.findIndex(function (x) { return x.id === id; });
+  if (idx > -1) fields.splice(idx, 1);
+  score = Math.max(0, score - 2);
+  renderBrief();
+  toast("Assumption removed from the brief.");
+}
+
+function editField(id) {
+  var f = fields.find(function (x) { return x.id === id; });
+  var el = document.getElementById("value-" + id);
+  if (!el) return;
+  el.innerHTML = '<input id="edit-' + id + '" value="' + escapeAttr(f.value) + '">';
+  var input = document.getElementById("edit-" + id);
+  input.focus(); input.select();
+  input.addEventListener("keydown", function (e) { if (e.key === "Enter") saveEdit(id); });
+  input.addEventListener("blur", function () { saveEdit(id); });
+}
+
+function saveEdit(id) {
+  var f = fields.find(function (x) { return x.id === id; });
+  var input = document.getElementById("edit-" + id);
+  if (!input || !f) return;
+  var v = input.value.trim();
+  if (v && v !== f.value) { f.value = v; toast("Field updated."); }
+  renderBrief();
+}
+
+function updateScore() {
+  document.getElementById("score-num").textContent = score;
+  document.getElementById("score-bar").style.width = score + "%";
+  document.getElementById("score-text").textContent = score + "% complete — " + questionsLeft + " question" + (questionsLeft === 1 ? "" : "s") + " left";
+}
+
+function briefText() {
+  var lines = [];
+  lines.push("BRIEFREADY — " + briefTitleText().toUpperCase());
+  lines.push("Completeness: " + score + "% — " + questionsLeft + " questions left");
+  lines.push("");
+  lines.push("Original request:");
+  lines.push(document.getElementById("original-quote").textContent || "\u201C" + SAMPLE_REQUEST + "\u201D");
+  lines.push("");
+  ["CONFIRMED", "ASSUMED", "MISSING"].forEach(function (state) {
+    var group = fields.filter(function (f) { return f.state === state; });
+    if (!group.length) return;
+    lines.push(state);
+    group.forEach(function (f) {
+      if (state === "MISSING") lines.push("- " + f.label + ": " + f.question);
+      else lines.push("- " + f.label + ": " + f.value + (f.source ? "  (source: " + f.source + ")" : ""));
+    });
+    lines.push("");
+  });
+  return lines.join("\n");
+}
+
+function copyTextToClipboard(text, message) {
+  function fallbackCopy() {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      toast(message);
+    } catch (_err) {
+      toast("Copy failed — copy the link manually.");
+    }
+    document.body.removeChild(ta);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { toast(message); }).catch(fallbackCopy);
+  } else {
+    fallbackCopy();
+  }
+}
+
+function copyBrief() {
+  if (!briefGenerated) { toast("Generate a brief first."); return; }
+  copyTextToClipboard(briefText(), "Brief copied to clipboard.");
+}
+
+function buildClientLink(briefId) {
+  var base = (window.location.origin && window.location.origin !== "null")
+    ? (window.location.origin + (window.location.pathname || "/"))
+    : window.location.href.split("?")[0].split("#")[0];
+  var params = new URLSearchParams();
+  params.set("client", String(briefId));
+  var currentParams = new URLSearchParams(window.location.search);
+  var apiOverride = currentParams.get("api");
+  if (apiOverride) params.set("api", apiOverride);
+  return base + "?" + params.toString();
+}
+
+function shareClientLink() {
+  if (!briefGenerated) { toast("Generate a brief first."); return; }
+  if (currentBriefId == null) { toast("Save the brief first to get a client link."); return; }
+  copyTextToClipboard(buildClientLink(currentBriefId), "Client link copied to clipboard.");
+}
+
+function previewClientLink() {
+  if (!briefGenerated) { toast("Generate a brief first."); return; }
+  if (currentBriefId == null) { toast("Save the brief first to open the client link."); return; }
+  window.open(buildClientLink(currentBriefId), "_blank", "noopener");
+}
+
+function downloadBrief() {
+  var blob = new Blob([briefText()], { type: "text/markdown" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "briefready-brief.md";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast("Brief downloaded.");
+}
+
+function toApiField(f) {
+  return {
+    id: String(f.id || "field"),
+    section: String(f.section || "Project goal"),
+    label: String(f.label || "Detail"),
+    value: f.value ? String(f.value) : "",
+    state: f.state || "MISSING",
+    source: f.source ? String(f.source) : null,
+    question: f.question ? String(f.question) : null,
+    note: f.note ? String(f.note) : null
+  };
+}
+
+function saveBriefLocal(title, reqText) {
+  var saved = JSON.parse(localStorage.getItem("briefready-briefs") || "[]");
+  saved.unshift({
+    title: title,
+    name: (fields.find(function (f) { return f.id === "business" && f.state !== "MISSING"; }) || {}).value || "Untitled brief",
+    type: (fields.find(function (f) { return f.id === "projectType" && f.state !== "MISSING"; }) || {}).value || "Project",
+    date: new Date().toLocaleString("en-IN"),
+    score: score,
+    questionsLeft: questionsLeft,
+    fields: JSON.parse(JSON.stringify(fields)),
+    request: reqText
+  });
+  localStorage.setItem("briefready-briefs", JSON.stringify(saved));
+  toast("Brief saved to My Briefs.");
+}
+
+function saveBrief() {
+  var rawQuote = (document.getElementById("original-quote").textContent || "").replace(/^\u201C|\u201D$/g, "");
+  var reqText = currentRequestText || rawQuote || SAMPLE_REQUEST;
+  var title = briefShortTitle() || "Untitled brief";
+  var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  var timerId = controller ? setTimeout(function () { controller.abort(); }, 4000) : null;
+
+  fetch(parseApiBase() + "/api/briefs", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      title: title,
+      request_text: reqText,
+      fields: fields.map(toApiField),
+      score: score,
+      questions_left: questionsLeft
+    }),
+    signal: controller ? controller.signal : undefined
+  })
+    .then(function (resp) {
+      if (timerId) clearTimeout(timerId);
+      if (!resp.ok) throw new Error("Save failed");
+      return resp.json();
+    })
+    .then(function (savedBrief) {
+      if (savedBrief && savedBrief.id != null) {
+        var newKey = "id:" + savedBrief.id;
+        if (activeChatKey !== newKey && chatHistoryByBrief[activeChatKey]) {
+          chatHistoryByBrief[newKey] = chatHistoryByBrief[activeChatKey].slice();
+        }
+        currentBriefId = savedBrief.id;
+        activeChatKey = newKey;
+      }
+      toast("Brief saved to My Briefs.");
+    })
+    .catch(function () {
+      if (timerId) clearTimeout(timerId);
+      saveBriefLocal(title, reqText);
+    });
+}
+
+function formatSavedDate(isoOrText) {
+  if (!isoOrText) return "";
+  var d = new Date(isoOrText);
+  return isNaN(d.getTime()) ? String(isoOrText) : d.toLocaleString("en-IN");
+}
+
+function renderSavedLocal() {
+  var saved = JSON.parse(localStorage.getItem("briefready-briefs") || "[]");
+  var wrap = document.getElementById("saved-wrap");
+  if (!saved.length) {
+    wrap.innerHTML = '<div class="empty">No saved briefs yet. Generate a brief and hit Save brief.</div>';
+    return;
+  }
+  wrap.innerHTML = saved.map(function (b, i) {
+    var title = b.title || (b.type + " for " + b.name);
+    var left = typeof b.questionsLeft === "number" ? b.questionsLeft : 0;
+    return '<div class="saved-item" onclick="openLocalSaved(' + i + ')"><div class="t">' + escapeHtml(title) + '</div><div class="m">' + escapeHtml(b.date || "") + " — " + b.score + "% complete, " + left + " question" + (left === 1 ? "" : "s") + " left</div></div>";
+  }).join("");
+}
+
+function renderSaved() {
+  var wrap = document.getElementById("saved-wrap");
+  var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  var timerId = controller ? setTimeout(function () { controller.abort(); }, 4000) : null;
+
+  fetch(parseApiBase() + "/api/briefs", {
+    signal: controller ? controller.signal : undefined
+  })
+    .then(function (resp) {
+      if (timerId) clearTimeout(timerId);
+      if (!resp.ok) throw new Error("Load failed");
+      return resp.json();
+    })
+    .then(function (items) {
+      if (!Array.isArray(items) || !items.length) {
+        wrap.innerHTML = '<div class="empty">No saved briefs yet. Generate a brief and hit Save brief.</div>';
+        return;
+      }
+      wrap.innerHTML = items.map(function (b) {
+        var left = typeof b.questions_left === "number" ? b.questions_left : 0;
+        return '<div class="saved-item" onclick="openSaved(' + b.id + ')"><div class="t">' + escapeHtml(b.title) + '</div><div class="m">' + escapeHtml(formatSavedDate(b.created_at)) + " — " + b.score + "% complete, " + left + " question" + (left === 1 ? "" : "s") + " left</div></div>";
+      }).join("");
+    })
+    .catch(function () {
+      if (timerId) clearTimeout(timerId);
+      renderSavedLocal();
+    });
+}
+
+function openLocalSaved(i) {
+  var saved = JSON.parse(localStorage.getItem("briefready-briefs") || "[]");
+  var b = saved[i];
+  if (!b) return;
+  fields = JSON.parse(JSON.stringify(b.fields));
+  score = b.score;
+  questionsLeft = b.questionsLeft;
+  currentBriefId = null;
+  activeChatKey = "local:" + i;
+  if (!chatHistoryByBrief[activeChatKey]) chatHistoryByBrief[activeChatKey] = [];
+  currentRequestText = String(b.request || "").replace(/^\u201C|\u201D$/g, "");
+  briefGenerated = true;
+  document.getElementById("original-quote").textContent = quotePhrase(currentRequestText);
+  document.getElementById("static-note").style.display = "none";
+  renderBrief();
+  renderBriefChat();
+  showView("brief");
+}
+
+function openSaved(id) {
+  var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  var timerId = controller ? setTimeout(function () { controller.abort(); }, 4000) : null;
+
+  fetch(parseApiBase() + "/api/briefs/" + encodeURIComponent(id), {
+    signal: controller ? controller.signal : undefined
+  })
+    .then(function (resp) {
+      if (timerId) clearTimeout(timerId);
+      if (!resp.ok) throw new Error("Open failed");
+      return resp.json();
+    })
+    .then(function (b) {
+      fields = (b.fields || []).map(normalizeBackendField);
+      score = b.score;
+      questionsLeft = b.questions_left;
+      currentBriefId = b.id != null ? b.id : id;
+      activeChatKey = "id:" + currentBriefId;
+      if (!chatHistoryByBrief[activeChatKey]) chatHistoryByBrief[activeChatKey] = [];
+      currentRequestText = b.request_text || "";
+      briefGenerated = true;
+      document.getElementById("original-quote").textContent = quotePhrase(currentRequestText);
+      document.getElementById("static-note").style.display = "none";
+      renderBrief();
+      renderBriefChat();
+      showView("brief");
+    })
+    .catch(function () {
+      if (timerId) clearTimeout(timerId);
+      openLocalSaved(id);
+    });
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function escapeAttr(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+}
+var toastTimer;
+function toast(msg) {
+  var t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2200);
+}
+
+/* ---------- Public client link mode (?client=<brief_id>) ---------- */
+function setClientLinkStatus(message, isError) {
+  var el = document.getElementById("client-link-status");
+  if (!el) return;
+  if (!message) {
+    el.hidden = true;
+    el.textContent = "";
+    el.classList.remove("error");
+    return;
+  }
+  el.textContent = message;
+  el.classList.toggle("error", Boolean(isError));
+  el.hidden = false;
+}
+
+function setQuestionFieldError(input, errEl, showError) {
+  if (!input || !errEl) return;
+  errEl.hidden = !showError;
+  input.classList.toggle("user-invalid-fallback", showError);
+  input.setAttribute("aria-invalid", showError ? "true" : "false");
+  if (showError) input.setAttribute("aria-describedby", errEl.id);
+  else input.removeAttribute("aria-describedby");
+}
+
+function refreshClientLinkQuestionHeader() {
+  var forms = document.querySelectorAll("#client-link-body .client-q-form");
+  var heading = document.getElementById("client-link-heading");
+  forms.forEach(function (form, idx) {
+    var label = form.querySelector(".q-text");
+    if (label && label.dataset.rawQuestion) {
+      label.textContent = "Q" + (idx + 1) + ". " + label.dataset.rawQuestion;
+    }
+  });
+  if (!forms.length) {
+    var body = document.getElementById("client-link-body");
+    if (body) body.innerHTML = '<div class="empty">All questions have been answered — thank you.</div>';
+    if (heading) heading.textContent = "All questions answered.";
+    return;
+  }
+  if (heading) {
+    heading.textContent = forms.length + " open question" + (forms.length === 1 ? "" : "s") + " — about 2 minutes.";
+  }
+}
+
+function submitSingleClientLinkAnswer(briefId, fieldId, form, input, btn, errEl) {
+  var answerText = input.value.trim();
+  if (!answerText) {
+    setQuestionFieldError(input, errEl, true);
+    input.focus();
+    return;
+  }
+  setQuestionFieldError(input, errEl, false);
+  setClientLinkStatus("", false);
+  btn.disabled = true;
+  btn.textContent = "Saving…";
+
+  var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  var timerId = controller ? setTimeout(function () { controller.abort(); }, 8000) : null;
+
+  fetch(parseApiBase() + "/api/briefs/" + encodeURIComponent(briefId) + "/answers", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ answers: [{ field_id: fieldId, answer: answerText }] }),
+    signal: controller ? controller.signal : undefined
+  })
+    .then(function (resp) {
+      if (timerId) clearTimeout(timerId);
+      if (!resp.ok) {
+        return resp.json().catch(function () { return null; }).then(function (errBody) {
+          var msg = (errBody && errBody.error && errBody.error.message) ? errBody.error.message : "Could not save your answer.";
+          throw new Error(msg);
+        });
+      }
+      return resp.json();
+    })
+    .then(function () {
+      var nextForm = form.nextElementSibling;
+      form.remove();
+      refreshClientLinkQuestionHeader();
+      setClientLinkStatus("Answer saved — thank you! Your answer is now Confirmed in the brief.", false);
+      toast("Answer saved to the brief.");
+      var nextInput = nextForm ? nextForm.querySelector("input") : document.querySelector("#client-link-body .client-q-form input");
+      if (nextInput) {
+        nextInput.focus();
+      } else {
+        var statusEl = document.getElementById("client-link-status");
+        if (statusEl) {
+          statusEl.setAttribute("tabindex", "-1");
+          statusEl.focus();
+        }
+      }
+    })
+    .catch(function (err) {
+      if (timerId) clearTimeout(timerId);
+      btn.disabled = false;
+      btn.textContent = "Submit answer";
+      setClientLinkStatus((err && err.message) ? err.message : "Couldn't save your answer — please try again.", true);
+    });
+}
+
+function renderClientLinkQuestions(briefId, questions) {
+  var body = document.getElementById("client-link-body");
+  if (!body) return;
+  body.innerHTML = "";
+  if (!Array.isArray(questions) || !questions.length) {
+    refreshClientLinkQuestionHeader();
+    return;
+  }
+
+  questions.forEach(function (q, idx) {
+    var fieldId = String(q.field_id || "");
+    var rawQuestion = String(q.question || "");
+    var form = document.createElement("form");
+    form.className = "q-item client-q-form";
+    form.noValidate = true;
+    form.setAttribute("data-field-id", fieldId);
+
+    var label = document.createElement("label");
+    label.className = "q-text";
+    var inputId = "clq-" + fieldId.replace(/[^a-zA-Z0-9_-]/g, "_");
+    var errId = "clq-err-" + fieldId.replace(/[^a-zA-Z0-9_-]/g, "_");
+    label.setAttribute("for", inputId);
+    label.dataset.rawQuestion = rawQuestion;
+    label.textContent = "Q" + (idx + 1) + ". " + rawQuestion;
+
+    var row = document.createElement("div");
+    row.className = "q-answer";
+
+    var input = document.createElement("input");
+    input.type = "text";
+    input.id = inputId;
+    input.name = "answer";
+    input.placeholder = "Your answer…";
+    input.required = true;
+    input.autocomplete = "off";
+    input.setAttribute("aria-invalid", "false");
+
+    var btn = document.createElement("button");
+    btn.type = "submit";
+    btn.className = "btn";
+    btn.textContent = "Submit answer";
+
+    var errEl = document.createElement("div");
+    errEl.className = "q-error";
+    errEl.id = errId;
+    errEl.hidden = true;
+    errEl.textContent = "Please enter an answer before submitting.";
+
+    var edited = false;
+    input.addEventListener("input", function () {
+      edited = true;
+      if (input.value.trim()) setQuestionFieldError(input, errEl, false);
+    });
+    input.addEventListener("blur", function () {
+      if (edited && !input.value.trim()) setQuestionFieldError(input, errEl, true);
+    });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      submitSingleClientLinkAnswer(briefId, fieldId, form, input, btn, errEl);
+    });
+
+    row.appendChild(input);
+    row.appendChild(btn);
+    form.appendChild(label);
+    form.appendChild(row);
+    form.appendChild(errEl);
+    body.appendChild(form);
+  });
+
+  refreshClientLinkQuestionHeader();
+}
+
+function loadClientLinkQuestions(briefId) {
+  var forEl = document.getElementById("client-link-for");
+  var headingEl = document.getElementById("client-link-heading");
+  var bodyEl = document.getElementById("client-link-body");
+  setClientLinkStatus("", false);
+  if (forEl) forEl.textContent = "Loading brief details…";
+  if (bodyEl) bodyEl.innerHTML = '<div class="empty">Loading questions…</div>';
+
+  var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  var timerId = controller ? setTimeout(function () { controller.abort(); }, 8000) : null;
+
+  fetch(parseApiBase() + "/api/briefs/" + encodeURIComponent(briefId) + "/questions", {
+    signal: controller ? controller.signal : undefined
+  })
+    .then(function (resp) {
+      if (timerId) clearTimeout(timerId);
+      if (!resp.ok) {
+        var notFound = resp.status === 404;
+        var err = new Error(notFound ? "not_found" : "load_failed");
+        err.status = resp.status;
+        throw err;
+      }
+      return resp.json();
+    })
+    .then(function (data) {
+      var titleText = (data && data.title && String(data.title).trim()) ? String(data.title).trim() : "Project brief";
+      if (forEl) forEl.textContent = "Brief for: " + titleText;
+      renderClientLinkQuestions(briefId, data && data.questions ? data.questions : []);
+    })
+    .catch(function (err) {
+      if (timerId) clearTimeout(timerId);
+      var isNotFound = err && err.status === 404;
+      if (headingEl) headingEl.textContent = "Couldn't load the questions";
+      if (forEl) {
+        forEl.textContent = isNotFound
+          ? "This brief link was not found."
+          : "The backend could not be reached right now.";
+      }
+      if (bodyEl) {
+        bodyEl.innerHTML = "";
+        var msg = document.createElement("div");
+        msg.className = "empty";
+        msg.textContent = isNotFound
+          ? "Couldn't load the questions — this brief link may have been deleted or does not exist."
+          : "Couldn't load the questions. Please check your connection and try again.";
+        var retryRow = document.createElement("div");
+        retryRow.className = "row";
+        var retryBtn = document.createElement("button");
+        retryBtn.type = "button";
+        retryBtn.className = "btn secondary";
+        retryBtn.textContent = "Try again";
+        retryBtn.addEventListener("click", function () { loadClientLinkQuestions(briefId); });
+        retryRow.appendChild(retryBtn);
+        bodyEl.appendChild(msg);
+        bodyEl.appendChild(retryRow);
+      }
+    });
+}
+
+function initClientLinkMode() {
+  var params = typeof URLSearchParams !== "undefined" ? new URLSearchParams(window.location.search) : null;
+  var clientBriefId = params ? params.get("client") : null;
+  if (!clientBriefId || !clientBriefId.trim()) return;
+  clientBriefId = clientBriefId.trim();
+  document.body.classList.add("client-mode");
+  document.querySelectorAll(".view").forEach(function (v) { v.classList.remove("active"); });
+  var clientLinkView = document.getElementById("view-client-link");
+  if (clientLinkView) clientLinkView.classList.add("active");
+  document.title = "Client Questions — BriefReady";
+  loadClientLinkQuestions(clientBriefId);
+}
+
+initClientLinkMode();
+
+/* ---------- Ask AI about this brief (Brief Review only) ---------- */
+function setBriefChatStatus(message) {
+  var el = document.getElementById("brief-chat-status");
+  if (!el) return;
+  if (!message) {
+    el.hidden = true;
+    el.textContent = "";
+    return;
+  }
+  el.textContent = message;
+  el.hidden = false;
+}
+
+function setBriefChatInputError(showError) {
+  var input = document.getElementById("brief-chat-input");
+  var errEl = document.getElementById("brief-chat-err");
+  if (!input || !errEl) return;
+  errEl.hidden = !showError;
+  input.classList.toggle("user-invalid-fallback", showError);
+  input.setAttribute("aria-invalid", showError ? "true" : "false");
+  if (showError) input.setAttribute("aria-describedby", errEl.id);
+  else input.removeAttribute("aria-describedby");
+}
+
+function ensureBackendBriefForChat() {
+  if (currentBriefId != null) return Promise.resolve(currentBriefId);
+  var rawQuote = (document.getElementById("original-quote").textContent || "").replace(/^\u201C|\u201D$/g, "");
+  var reqText = currentRequestText || rawQuote || SAMPLE_REQUEST;
+  var title = briefShortTitle() || "Untitled brief";
+  var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  var timerId = controller ? setTimeout(function () { controller.abort(); }, 5000) : null;
+
+  return fetch(parseApiBase() + "/api/briefs", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      title: title,
+      request_text: reqText,
+      fields: fields.map(toApiField),
+      score: score,
+      questions_left: questionsLeft
+    }),
+    signal: controller ? controller.signal : undefined
+  })
+    .then(function (resp) {
+      if (timerId) clearTimeout(timerId);
+      if (!resp.ok) throw new Error("Save failed");
+      return resp.json();
+    })
+    .then(function (savedBrief) {
+      if (!savedBrief || savedBrief.id == null) throw new Error("Missing brief id");
+      var newKey = "id:" + savedBrief.id;
+      if (activeChatKey !== newKey && chatHistoryByBrief[activeChatKey]) {
+        chatHistoryByBrief[newKey] = chatHistoryByBrief[activeChatKey].slice();
+      }
+      currentBriefId = savedBrief.id;
+      activeChatKey = newKey;
+      return currentBriefId;
+    })
+    .catch(function (err) {
+      if (timerId) clearTimeout(timerId);
+      throw err;
+    });
+}
+
+function acceptChatSuggestion(turnIdx, sugIdx) {
+  var list = chatHistoryByBrief[activeChatKey] || [];
+  var turn = list[turnIdx];
+  var suggestion = turn && turn.suggestions ? turn.suggestions[sugIdx] : null;
+  if (!suggestion || suggestion.status !== "pending") return;
+
+  var targetField = fields.find(function (f) { return f.id === suggestion.field_id; });
+  if (!targetField || (targetField.state !== "MISSING" && targetField.state !== "ASSUMED")) {
+    toast("Only Missing or Assumed fields can take AI suggestions.");
+    return;
+  }
+
+  var nextFields = fields.map(function (f) {
+    if (f.id !== suggestion.field_id) return Object.assign({}, f);
+    return {
+      id: f.id,
+      section: f.section,
+      label: f.label,
+      value: suggestion.proposed_value,
+      state: "ASSUMED",
+      source: "AI suggestion",
+      question: "",
+      note: suggestion.reason
+        ? ("AI-suggested (not confirmed): " + suggestion.reason)
+        : "AI-suggested — not confirmed."
+    };
+  });
+
+  if (currentBriefId == null) {
+    fields = nextFields;
+    var localCalc = computeInitialScore(fields);
+    score = localCalc.score;
+    questionsLeft = localCalc.questionsLeft;
+    suggestion.status = "accepted";
+    renderBrief();
+    renderBriefChat();
+    toast("AI suggestion added as Assumed (not confirmed).");
+    return;
+  }
+
+  setBriefChatStatus("");
+  var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  var timerId = controller ? setTimeout(function () { controller.abort(); }, 5000) : null;
+
+  fetch(parseApiBase() + "/api/briefs/" + encodeURIComponent(currentBriefId), {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ fields: nextFields.map(toApiField) }),
+    signal: controller ? controller.signal : undefined
+  })
+    .then(function (resp) {
+      if (timerId) clearTimeout(timerId);
+      if (!resp.ok) throw new Error("Update failed");
+      return resp.json();
+    })
+    .then(function (updated) {
+      fields = (updated.fields || []).map(normalizeBackendField);
+      score = updated.score;
+      questionsLeft = updated.questions_left;
+      suggestion.status = "accepted";
+      renderBrief();
+      renderBriefChat();
+      toast("AI suggestion added as Assumed (not confirmed).");
+    })
+    .catch(function () {
+      if (timerId) clearTimeout(timerId);
+      setBriefChatStatus("AI is unavailable right now — could not save that update to the server.");
+    });
+}
+
+function rejectChatSuggestion(turnIdx, sugIdx) {
+  var list = chatHistoryByBrief[activeChatKey] || [];
+  var turn = list[turnIdx];
+  var suggestion = turn && turn.suggestions ? turn.suggestions[sugIdx] : null;
+  if (!suggestion || suggestion.status !== "pending") return;
+  suggestion.status = "rejected";
+  renderBriefChat();
+  toast("Suggestion rejected — no changes made.");
+}
+
+function renderBriefChat() {
+  var wrap = document.getElementById("brief-chat-history");
+  if (!wrap) return;
+  var list = chatHistoryByBrief[activeChatKey] || [];
+  wrap.innerHTML = "";
+  if (!list.length) {
+    var empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = "No questions asked yet. Ask about open gaps, edge cases, or rough assumptions.";
+    wrap.appendChild(empty);
+    return;
+  }
+
+  list.forEach(function (turn, turnIdx) {
+    var msgEl = document.createElement("div");
+    msgEl.className = "chat-msg " + (turn.role === "user" ? "user" : "assistant");
+
+    var roleEl = document.createElement("div");
+    roleEl.className = "chat-role";
+    roleEl.textContent = turn.role === "user" ? "You" : "AI assistant";
+
+    var textEl = document.createElement("div");
+    textEl.className = "chat-text";
+    textEl.textContent = turn.text || "";
+
+    msgEl.appendChild(roleEl);
+    msgEl.appendChild(textEl);
+
+    if (turn.role === "assistant" && Array.isArray(turn.suggestions) && turn.suggestions.length) {
+      var sugList = document.createElement("div");
+      sugList.className = "ai-suggestions-list";
+
+      turn.suggestions.forEach(function (sug, sugIdx) {
+        var matchedField = fields.find(function (f) { return f.id === sug.field_id; });
+        var fieldLabel = matchedField ? matchedField.label : sug.field_id;
+
+        var card = document.createElement("div");
+        card.className = "ai-suggestion-card";
+
+        var top = document.createElement("div");
+        top.className = "ai-suggestion-top";
+
+        var fieldSpan = document.createElement("span");
+        fieldSpan.className = "ai-suggestion-field";
+        fieldSpan.textContent = "Field: " + fieldLabel;
+
+        var badge = document.createElement("span");
+        badge.className = "chip assumed";
+        badge.textContent = "AI suggestion — not confirmed";
+
+        top.appendChild(fieldSpan);
+        top.appendChild(badge);
+        card.appendChild(top);
+
+        var valEl = document.createElement("div");
+        valEl.className = "ai-suggestion-val";
+        valEl.textContent = sug.proposed_value;
+        card.appendChild(valEl);
+
+        if (sug.reason) {
+          var reasonEl = document.createElement("div");
+          reasonEl.className = "ai-suggestion-reason";
+          reasonEl.textContent = sug.reason;
+          card.appendChild(reasonEl);
+        }
+
+        if (sug.status === "pending") {
+          var actions = document.createElement("div");
+          actions.className = "field-actions";
+
+          var acceptBtn = document.createElement("button");
+          acceptBtn.type = "button";
+          acceptBtn.className = "btn secondary";
+          acceptBtn.textContent = "Accept";
+          acceptBtn.addEventListener("click", function () { acceptChatSuggestion(turnIdx, sugIdx); });
+
+          var rejectBtn = document.createElement("button");
+          rejectBtn.type = "button";
+          rejectBtn.className = "btn ghost";
+          rejectBtn.textContent = "Reject";
+          rejectBtn.addEventListener("click", function () { rejectChatSuggestion(turnIdx, sugIdx); });
+
+          actions.appendChild(acceptBtn);
+          actions.appendChild(rejectBtn);
+          card.appendChild(actions);
+        } else {
+          var statusNote = document.createElement("div");
+          statusNote.className = "ai-suggestion-status" + (sug.status === "accepted" ? " accepted" : "");
+          statusNote.textContent = sug.status === "accepted"
+            ? "Accepted as Assumed (not confirmed)"
+            : "Rejected — no changes made";
+          card.appendChild(statusNote);
+        }
+
+        sugList.appendChild(card);
+      });
+
+      msgEl.appendChild(sugList);
+    }
+
+    wrap.appendChild(msgEl);
+  });
+}
+
+function sendBriefChatMessage() {
+  var input = document.getElementById("brief-chat-input");
+  var sendBtn = document.getElementById("brief-chat-send");
+  if (!input || !sendBtn) return;
+
+  var messageText = input.value.trim();
+  if (!messageText) {
+    setBriefChatInputError(true);
+    input.focus();
+    return;
+  }
+
+  setBriefChatInputError(false);
+  setBriefChatStatus("");
+  sendBtn.disabled = true;
+  sendBtn.textContent = "Thinking…";
+
+  if (!chatHistoryByBrief[activeChatKey]) chatHistoryByBrief[activeChatKey] = [];
+  var priorHistory = chatHistoryByBrief[activeChatKey]
+    .filter(function (t) { return (t.role === "user" || t.role === "assistant") && t.text; })
+    .map(function (t) { return { role: t.role, text: t.text }; });
+
+  chatHistoryByBrief[activeChatKey].push({ role: "user", text: messageText });
+  input.value = "";
+  renderBriefChat();
+
+  ensureBackendBriefForChat()
+    .then(function (briefId) {
+      var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      var timerId = controller ? setTimeout(function () { controller.abort(); }, 20000) : null;
+
+      return fetch(parseApiBase() + "/api/briefs/" + encodeURIComponent(briefId) + "/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: messageText, history: priorHistory }),
+        signal: controller ? controller.signal : undefined
+      }).then(function (resp) {
+        if (timerId) clearTimeout(timerId);
+        if (!resp.ok) throw new Error("Chat unavailable");
+        return resp.json();
+      }, function (err) {
+        if (timerId) clearTimeout(timerId);
+        throw err;
+      });
+    })
+    .then(function (data) {
+      var suggestions = Array.isArray(data.suggestions)
+        ? data.suggestions.map(function (s) {
+            return {
+              field_id: String(s.field_id || ""),
+              proposed_value: String(s.proposed_value || ""),
+              reason: String(s.reason || ""),
+              status: "pending"
+            };
+          })
+        : [];
+      chatHistoryByBrief[activeChatKey].push({
+        role: "assistant",
+        text: String(data.answer || ""),
+        suggestions: suggestions
+      });
+      renderBriefChat();
+    })
+    .catch(function () {
+      setBriefChatStatus("AI is unavailable right now.");
+    })
+    .finally(function () {
+      sendBtn.disabled = false;
+      sendBtn.textContent = "Send";
+    });
+}
+
+(function initBriefChatControls() {
+  var chatForm = document.getElementById("brief-chat-form");
+  var chatInput = document.getElementById("brief-chat-input");
+  if (!chatForm || !chatInput) return;
+
+  var edited = false;
+  chatInput.addEventListener("input", function () {
+    edited = true;
+    if (chatInput.value.trim()) setBriefChatInputError(false);
+  });
+  chatInput.addEventListener("blur", function () {
+    if (edited && !chatInput.value.trim()) setBriefChatInputError(true);
+  });
+  chatInput.addEventListener("keydown", function (event) {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      if (event.isComposing || event.keyCode === 229) return;
+      chatForm.requestSubmit();
+    }
+  });
+  chatForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    sendBriefChatMessage();
+  });
+  renderBriefChat();
+})();
+</script>
+</body>
+</html>
