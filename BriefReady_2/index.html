@@ -1104,6 +1104,14 @@ function renderSaved() {
     });
 }
 
+// Refresh My Briefs when the tab becomes visible again, so a client answer
+// made in another tab shows the updated score without reopening the brief.
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden && document.getElementById("view-saved").classList.contains("active")) {
+    renderSaved();
+  }
+});
+
 function openLocalSaved(i) {
   var saved = JSON.parse(localStorage.getItem("briefready-briefs") || "[]");
   var b = saved[i];
