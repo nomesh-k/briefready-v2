@@ -331,3 +331,35 @@ def test_update_brief_accepts_ai_suggestion_as_assumed_and_recomputes_score(db_c
     customers = next(f for f in body["fields"] if f["id"] == "customers")
     assert customers["state"] == "ASSUMED"
     assert customers["value"] == "Women aged 25-40"
+
+
+def test_delete_brief_removes_from_list_and_subsequent_get_returns_404(db_client: TestClient) -> None:
+    """DELETE /briefs/{id} deletes the targeted brief, keeps others, and later GET returns 404."""
+    first = db_client.post("/api/briefs", json=_sample_boutique_payload()).json()
+    second_payload = _sample_boutique_payload()
+    second_payload["title"] = "Second Boutique"
+    second = db_client.post("/api/briefs", json=second_payload).json()
+
+    del_resp = db_client.delete(f"/api/briefs/{first['id']}")
+    assert del_resp.status_code == 200
+    assert del_resp.json() == {"deleted": True, "id": first["id"]}
+
+    gone_resp = db_client.get(f"/api/briefs/{first['id']}")
+    assert gone_resp.status_code == 404
+    assert gone_resp.json()["error"]["code"] == "brief_not_found"
+
+    listing = db_client.get("/api/briefs").json()
+    assert [item["id"] for item in listing] == [second["id"]]
+
+    kept_resp = db_client.get(f"/api/briefs/{second['id']}")
+    assert kept_resp.status_code == 200
+    assert kept_resp.json()["title"] == "Second Boutique"
+
+
+def test_delete_nonexistent_brief_returns_404(db_client: TestClient) -> None:
+    """DELETE /briefs/{id} returns a structured 404 error when the brief does not exist."""
+    resp = db_client.delete("/api/briefs/999999")
+    assert resp.status_code == 404
+    payload = resp.json()
+    assert payload["error"]["code"] == "brief_not_found"
+    assert payload["error"]["message"] == "Brief not found."

@@ -93,10 +93,23 @@
   .client-hero { text-align: center; padding: 10px 0 4px; }
   .client-hero .big { font-size: 40px; margin-bottom: 4px; }
   .client-narrow { max-width: 600px; margin: 0 auto; }
-  .saved-item { border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; cursor: pointer; background: #fff; }
+  .saved-item { border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; cursor: pointer; background: #fff; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
   .saved-item:hover { border-color: #4f46e5; }
+  .saved-main { flex: 1; min-width: 0; }
   .saved-item .t { font-weight: 700; }
   .saved-item .m { font-size: 13px; color: #6b7280; }
+  .saved-delete-btn { flex: none; padding: 7px 12px; font-size: 13px; color: #6b7280; }
+  .saved-delete-btn:hover { color: #be123c; border-color: #fecdd3; background: #fff1f2; }
+
+  /* ---------- Delete confirmation dialog ---------- */
+  dialog.confirm-dialog { margin: auto; border: 1px solid #e5e7eb; border-radius: 16px; padding: 24px; max-width: 420px; width: calc(100% - 32px); background: #fff; color: #111827; box-shadow: 0 20px 45px rgba(17, 24, 39, 0.18); font-family: inherit; }
+  dialog.confirm-dialog:modal { overscroll-behavior: contain; }
+  dialog.confirm-dialog::backdrop { background: rgba(17, 24, 39, 0.42); overflow: hidden; overscroll-behavior: contain; }
+  .confirm-dialog-title { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; margin-bottom: 8px; color: #111827; }
+  .confirm-dialog-body { font-size: 14px; color: #4b5563; margin-bottom: 18px; line-height: 1.5; }
+  .confirm-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+  .btn.danger { background: #be123c; color: #fff; }
+  .btn.danger:hover { background: #9f1239; }
   .empty { color: #6b7280; font-size: 14px; padding: 8px 0; }
   #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: #111827; color: #fff; padding: 10px 18px; border-radius: 99px; font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: all 0.25s ease; z-index: 50; }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -382,6 +395,15 @@
   </div>
 </div>
 <div id="toast"></div>
+
+<dialog id="delete-confirm-dialog" class="confirm-dialog" aria-labelledby="delete-confirm-title">
+  <h1 id="delete-confirm-title" class="confirm-dialog-title">Delete this brief?</h1>
+  <p id="delete-confirm-msg" class="confirm-dialog-body">Delete this brief? This cannot be undone.</p>
+  <form method="dialog" class="confirm-dialog-actions">
+    <button type="submit" value="cancel" class="btn secondary" autofocus>Cancel</button>
+    <button type="submit" value="delete" class="btn danger">Delete</button>
+  </form>
+</dialog>
 
 <script>
 var SAMPLE_REQUEST = "I need a website for my boutique, something premium, with online booking.";
@@ -1206,7 +1228,10 @@ function renderSavedLocal() {
   wrap.innerHTML = saved.map(function (b, i) {
     var title = b.title || (b.type + " for " + b.name);
     var left = typeof b.questionsLeft === "number" ? b.questionsLeft : 0;
-    return '<div class="saved-item" onclick="openLocalSaved(' + i + ')"><div class="t">' + escapeHtml(title) + '</div><div class="m">' + escapeHtml(b.date || "") + " — " + b.score + "% complete, " + left + " question" + (left === 1 ? "" : "s") + " left</div></div>";
+    return '<div class="saved-item" onclick="openLocalSaved(' + i + ')">' +
+      '<div class="saved-main"><div class="t">' + escapeHtml(title) + '</div><div class="m">' + escapeHtml(b.date || "") + " — " + b.score + "% complete, " + left + " question" + (left === 1 ? "" : "s") + ' left</div></div>' +
+      '<button type="button" class="btn ghost saved-delete-btn" data-id="' + i + '" data-local="1" data-title="' + escapeAttr(title) + '" aria-label="Delete ' + escapeAttr(title) + '" onclick="confirmDeleteSaved(event, this)">Delete</button>' +
+      '</div>';
   }).join("");
 }
 
@@ -1230,7 +1255,11 @@ function renderSaved() {
       }
       wrap.innerHTML = items.map(function (b) {
         var left = typeof b.questions_left === "number" ? b.questions_left : 0;
-        return '<div class="saved-item" onclick="openSaved(' + b.id + ')"><div class="t">' + escapeHtml(b.title) + '</div><div class="m">' + escapeHtml(formatSavedDate(b.created_at)) + " — " + b.score + "% complete, " + left + " question" + (left === 1 ? "" : "s") + " left</div></div>";
+        var title = b.title || "Untitled brief";
+        return '<div class="saved-item" onclick="openSaved(' + b.id + ')">' +
+          '<div class="saved-main"><div class="t">' + escapeHtml(title) + '</div><div class="m">' + escapeHtml(formatSavedDate(b.created_at)) + " — " + b.score + "% complete, " + left + " question" + (left === 1 ? "" : "s") + ' left</div></div>' +
+          '<button type="button" class="btn ghost saved-delete-btn" data-id="' + b.id + '" data-local="0" data-title="' + escapeAttr(title) + '" aria-label="Delete ' + escapeAttr(title) + '" onclick="confirmDeleteSaved(event, this)">Delete</button>' +
+          '</div>';
       }).join("");
     })
     .catch(function () {
@@ -1238,6 +1267,97 @@ function renderSaved() {
       renderSavedLocal();
     });
 }
+
+var pendingDeleteTarget = null;
+
+function deleteLocalSaved(idx) {
+  var saved = JSON.parse(localStorage.getItem("briefready-briefs") || "[]");
+  if (idx >= 0 && idx < saved.length) {
+    saved.splice(idx, 1);
+    localStorage.setItem("briefready-briefs", JSON.stringify(saved));
+  }
+  renderSavedLocal();
+  toast("Brief deleted.");
+}
+
+function executeDeleteSaved(target) {
+  if (!target) return;
+  if (target.isLocal) {
+    deleteLocalSaved(target.id);
+    return;
+  }
+
+  var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  var timerId = controller ? setTimeout(function () { controller.abort(); }, 6000) : null;
+
+  fetch(parseApiBase() + "/api/briefs/" + encodeURIComponent(target.id), {
+    method: "DELETE",
+    signal: controller ? controller.signal : undefined
+  })
+    .then(function (resp) {
+      if (timerId) clearTimeout(timerId);
+      if (!resp.ok && resp.status !== 404) throw new Error("Delete failed");
+      if (currentBriefId === target.id) currentBriefId = null;
+      renderSaved();
+      toast("Brief deleted.");
+    })
+    .catch(function () {
+      if (timerId) clearTimeout(timerId);
+      // Offline / unreachable backend fallback: remove from local saved list if present.
+      var saved = JSON.parse(localStorage.getItem("briefready-briefs") || "[]");
+      var idx = saved.findIndex(function (item) {
+        return item && (item.id === target.id || (target.title && item.title === target.title));
+      });
+      if (idx > -1) {
+        saved.splice(idx, 1);
+        localStorage.setItem("briefready-briefs", JSON.stringify(saved));
+      }
+      renderSavedLocal();
+      toast("Brief deleted.");
+    });
+}
+
+function confirmDeleteSaved(event, btn) {
+  if (event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+  if (!btn) return;
+  var id = Number(btn.getAttribute("data-id"));
+  var isLocal = btn.getAttribute("data-local") === "1";
+  var title = btn.getAttribute("data-title") || "";
+  var dialog = document.getElementById("delete-confirm-dialog");
+  var msgEl = document.getElementById("delete-confirm-msg");
+  var label = title ? ("\u201C" + title + "\u201D") : "this brief";
+  if (msgEl) {
+    msgEl.textContent = "Delete " + label + "? This cannot be undone.";
+  }
+
+  if (dialog && typeof dialog.showModal === "function") {
+    pendingDeleteTarget = { id: id, isLocal: isLocal, title: title };
+    dialog.returnValue = "";
+    dialog.showModal();
+    return;
+  }
+
+  if (window.confirm("Delete " + label + "? This cannot be undone.")) {
+    executeDeleteSaved({ id: id, isLocal: isLocal, title: title });
+  }
+}
+
+(function initDeleteDialog() {
+  var dialog = document.getElementById("delete-confirm-dialog");
+  if (!dialog) return;
+  dialog.addEventListener("close", function () {
+    var action = dialog.returnValue;
+    dialog.returnValue = "";
+    var target = pendingDeleteTarget;
+    pendingDeleteTarget = null;
+    if (action === "delete" && target) {
+      executeDeleteSaved(target);
+    }
+  });
+})();
 
 // Refresh My Briefs when the tab becomes visible again, so a client answer
 // made in another tab shows the updated score without reopening the brief.
