@@ -316,3 +316,54 @@ def test_saved_brief_ambiguities_endpoint(db_client: TestClient) -> None:
     assert len(ok_resp.json()["ambiguities"]) == 3
     assert not_found.status_code == 404
     assert not_found.json()["error"]["code"] == "brief_not_found"
+
+
+def test_transient_503_recovers_on_retry_with_increasing_delays(db_client: TestClient) -> None:
+    """Transient Gemini 503 responses trigger increasing backoff retries and succeed when a retry returns 200."""
+    mock_items = [
+        {
+            "unclear_point": "\"Premium\" boutique styling is subjective.",
+            "if_correct": "Clean editorial layout delights the owner.",
+            "if_wrong": "Luxury dark theme feels off-brand.",
+            "clarify_question": "Share 2 reference sites you love.",
+            "related_field_id": "style",
+        },
+        {
+            "unclear_point": "\"Online booking\" rules are missing.",
+            "if_correct": "Simple appointment slots suffice.",
+            "if_wrong": "Staff calendars and deposits double scope.",
+            "clarify_question": "Do customers pay a deposit when booking?",
+            "related_field_id": "bookingDetails",
+        },
+        {
+            "unclear_point": "Page count is unspecified.",
+            "if_correct": "5-page brochure site fits.",
+            "if_wrong": "Full catalog adds extra templates.",
+            "clarify_question": "Which exact pages do you need?",
+            "related_field_id": "pages",
+        },
+    ]
+
+    transient_503 = httpx.Response(status_code=503, json={"error": {"message": "Temporary outage"}})
+    call_sequence = AsyncMock(side_effect=[transient_503, transient_503, _gemini_response(mock_items)])
+    sleep_delays: list[float] = []
+
+    async def fake_sleep(delay: float) -> None:
+        sleep_delays.append(delay)
+
+    app.dependency_overrides[get_settings] = lambda: Settings(gemini_api_key="test-key-placeholder")
+    try:
+        with (
+            patch("app.services.gemini_parser.httpx.AsyncClient.post", new=call_sequence),
+            patch("app.services.gemini_ambiguity.asyncio.sleep", new=fake_sleep),
+        ):
+            resp = db_client.post("/api/ambiguities", json=_boutique_payload())
+    finally:
+        app.dependency_overrides.pop(get_settings, None)
+
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["available"] is True
+    assert len(data["ambiguities"]) == 3
+    assert call_sequence.await_count == 3
+    assert sleep_delays == [0.5, 1.0]

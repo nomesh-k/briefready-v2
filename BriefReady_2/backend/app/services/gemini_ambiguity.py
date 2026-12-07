@@ -62,6 +62,9 @@ AMBIGUITY_SYSTEM_PROMPT = (
 )
 
 
+AMBIGUITY_RETRY_DELAYS = (0.5, 1.0)
+
+
 def _validate_ambiguities(
     raw_items: Any,
     known_field_ids: set[str],
@@ -147,26 +150,31 @@ async def simulate_ambiguities(
         )
 
     prompt_text = _build_ambiguity_prompt(cleaned_text, fields, title=title)
-    try:
-        parsed_json = await call_gemini_json(
-            system_prompt=AMBIGUITY_SYSTEM_PROMPT,
-            user_text=prompt_text,
-            response_schema=AMBIGUITY_RESPONSE_SCHEMA,
-            api_key=api_key,
-            model=model,
-        )
-    except AppException as exc:
-        if not (api_key and api_key.strip()) or exc.code != "gemini_unavailable":
-            raise
-        logger.info("Retrying Gemini ambiguity check once after transient error")
-        await asyncio.sleep(0.5)
-        parsed_json = await call_gemini_json(
-            system_prompt=AMBIGUITY_SYSTEM_PROMPT,
-            user_text=prompt_text,
-            response_schema=AMBIGUITY_RESPONSE_SCHEMA,
-            api_key=api_key,
-            model=model,
-        )
+    has_key = bool(api_key and api_key.strip())
+    parsed_json: dict[str, Any] | None = None
+    last_exc: AppException | None = None
+
+    for attempt in range(len(AMBIGUITY_RETRY_DELAYS) + 1):
+        try:
+            parsed_json = await call_gemini_json(
+                system_prompt=AMBIGUITY_SYSTEM_PROMPT,
+                user_text=prompt_text,
+                response_schema=AMBIGUITY_RESPONSE_SCHEMA,
+                api_key=api_key,
+                model=model,
+            )
+            break
+        except AppException as exc:
+            last_exc = exc
+            if not has_key or exc.code != "gemini_unavailable" or attempt >= len(AMBIGUITY_RETRY_DELAYS):
+                raise
+            delay = AMBIGUITY_RETRY_DELAYS[attempt]
+            logger.info("Retrying Gemini ambiguity check (attempt %d) after %.1fs", attempt + 2, delay)
+            await asyncio.sleep(delay)
+
+    if parsed_json is None:
+        assert last_exc is not None
+        raise last_exc
 
     known_ids = {f.id for f in fields if f.id}
     items = _validate_ambiguities(parsed_json.get("ambiguities"), known_ids)

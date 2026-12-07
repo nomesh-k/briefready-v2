@@ -9,6 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  button, input, textarea, .card, .field, .q-item { scroll-margin-top: 84px; }
   body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f2f4f7; color: #111827; line-height: 1.5; }
   .app { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
 
@@ -175,6 +176,8 @@
   .amb-box.wrong .amb-box-label { color: #be123c; }
   .amb-clarify { border-radius: 10px; padding: 11px 13px; background: #eef2ff; border: 1px solid #c7d2fe; font-size: 14px; color: #1e1b4b; }
   .amb-clarify-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #4338ca; margin-bottom: 4px; }
+  .brief-actions-top { margin: 14px 0 4px; padding-bottom: 16px; border-bottom: 1px solid #e5e7eb; }
+  .amb-updating { font-size: 13px; font-weight: 600; color: #4f46e5; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; }
 
   @media (max-width: 860px) {
     .chat-compose { flex-direction: column; align-items: stretch; }
@@ -256,6 +259,12 @@
               <div class="bar"><div id="score-bar" style="width:62%"></div></div>
               <div class="score-text" id="score-text">62% complete — 5 questions left</div>
             </div>
+            <div class="row brief-actions-top">
+              <button type="button" class="btn" onclick="copyBrief()">Copy brief</button>
+              <button type="button" class="btn secondary" onclick="downloadBrief()">Download (.md)</button>
+              <button type="button" class="btn secondary" id="save-brief-btn" onclick="saveBrief()">Save brief</button>
+              <button type="button" class="btn secondary" onclick="previewClientLink()">Preview client link</button>
+            </div>
             <div class="callout">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.4 1 2.3h6c0-.9.4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>
               <div>
@@ -267,12 +276,6 @@
             <div id="fields-wrap"></div>
             <div class="section-title">Open questions — ask the client</div>
             <div id="questions-wrap"></div>
-            <div class="row" style="margin-top:18px">
-              <button class="btn" onclick="copyBrief()">Copy brief</button>
-              <button class="btn secondary" onclick="downloadBrief()">Download (.md)</button>
-              <button class="btn secondary" onclick="saveBrief()">Save brief</button>
-              <button type="button" class="btn secondary" onclick="previewClientLink()">Preview client link</button>
-            </div>
           </div>
 
           <div class="card" id="estimate-proposal-card">
@@ -307,6 +310,7 @@
               <button type="button" class="btn secondary" id="ambiguity-refresh-btn" onclick="requestAmbiguities()">Re-check ambiguities</button>
             </div>
             <div id="ambiguity-status" class="est-alert" role="status" aria-live="polite" hidden></div>
+            <div id="ambiguity-updating" class="amb-updating" role="status" aria-live="polite" hidden>Updating ambiguities…</div>
             <div id="ambiguity-body">
               <div class="empty">Analyzing ambiguities…</div>
             </div>
@@ -396,8 +400,12 @@ var estimateAbortController = null;
 var estimateRateTimer = null;
 var lastValidHourlyRate = 1000;
 var currentAmbiguityData = null;
+var currentAmbiguityBriefKey = null;
 var ambiguityRequestSeq = 0;
 var ambiguityAbortController = null;
+var ambiguityRetryTimer = null;
+var ambiguityInFlight = false;
+var savingBrief = false;
 
 var SECTION_ORDER = ["Project goal", "Business", "Features", "Pages & content", "Style direction", "Budget", "Timeline"];
 var CRUMB_NAMES = { paste: "New Brief", brief: "Project Brief", client: "Client Questions", saved: "My Briefs" };
@@ -761,7 +769,7 @@ function showView(name) {
   if (name === "saved") renderSaved();
   if (name === "client") renderClientQuestions();
   if (name === "brief" && briefGenerated && !currentEstimate) requestEstimate();
-  if (name === "brief" && briefGenerated && !currentAmbiguityData && !ambiguityAbortController) requestAmbiguities();
+  if (name === "brief" && briefGenerated && !currentAmbiguityData && !ambiguityInFlight) requestAmbiguities();
   window.scrollTo(0, 0);
 }
 
@@ -1125,11 +1133,20 @@ function saveBriefLocal(title, reqText) {
 }
 
 function saveBrief() {
+  if (!briefGenerated) { toast("Generate a brief first."); return; }
+  if (savingBrief) return;
+  savingBrief = true;
+  var saveBtn = document.getElementById("save-brief-btn");
+  if (saveBtn) {
+    saveBtn.disabled = true;
+    saveBtn.textContent = "Saving…";
+  }
+
   var rawQuote = (document.getElementById("original-quote").textContent || "").replace(/^\u201C|\u201D$/g, "");
   var reqText = currentRequestText || rawQuote || SAMPLE_REQUEST;
   var title = briefShortTitle() || "Untitled brief";
   var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-  var timerId = controller ? setTimeout(function () { controller.abort(); }, 4000) : null;
+  var timerId = controller ? setTimeout(function () { controller.abort(); }, 8000) : null;
 
   fetch(parseApiBase() + "/api/briefs", {
     method: "POST",
@@ -1156,12 +1173,22 @@ function saveBrief() {
         }
         currentBriefId = savedBrief.id;
         activeChatKey = newKey;
+        if (currentAmbiguityData && currentAmbiguityData.available) {
+          currentAmbiguityBriefKey = "id:" + savedBrief.id;
+        }
       }
       toast("Brief saved to My Briefs.");
     })
     .catch(function () {
       if (timerId) clearTimeout(timerId);
       saveBriefLocal(title, reqText);
+    })
+    .finally(function () {
+      savingBrief = false;
+      if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Save brief";
+      }
     });
 }
 
@@ -2173,9 +2200,21 @@ function requestEstimate() {
 })();
 
 /* ---------- AI Ambiguity Simulator (Brief Review) ---------- */
+function getCurrentAmbiguityBriefKey() {
+  return currentBriefId != null ? ("id:" + currentBriefId) : ("draft:" + (currentRequestText || "").trim());
+}
+
+function setAmbiguityUpdatingNote(show, text) {
+  var noteEl = document.getElementById("ambiguity-updating");
+  if (!noteEl) return;
+  if (text) noteEl.textContent = text;
+  noteEl.hidden = !show;
+}
+
 function renderAmbiguityUnavailable(message, isInfo) {
   var statusEl = document.getElementById("ambiguity-status");
   var bodyEl = document.getElementById("ambiguity-body");
+  setAmbiguityUpdatingNote(false);
   if (statusEl) {
     statusEl.textContent = message;
     statusEl.classList.toggle("info", Boolean(isInfo));
@@ -2188,6 +2227,8 @@ function renderAmbiguities(data) {
   var statusEl = document.getElementById("ambiguity-status");
   var bodyEl = document.getElementById("ambiguity-body");
   if (!bodyEl) return;
+
+  setAmbiguityUpdatingNote(false);
 
   if (!data || !data.available || !Array.isArray(data.ambiguities) || !data.ambiguities.length) {
     var msg = (data && data.message)
@@ -2239,52 +2280,108 @@ function requestAmbiguities() {
     ambiguityAbortController.abort();
     ambiguityAbortController = null;
   }
+  if (ambiguityRetryTimer) {
+    clearTimeout(ambiguityRetryTimer);
+    ambiguityRetryTimer = null;
+  }
 
-  currentAmbiguityData = null;
   var seq = ++ambiguityRequestSeq;
+  ambiguityInFlight = true;
+  var briefKey = getCurrentAmbiguityBriefKey();
+  var preserveExisting = Boolean(
+    currentAmbiguityData &&
+    currentAmbiguityData.available &&
+    Array.isArray(currentAmbiguityData.ambiguities) &&
+    currentAmbiguityData.ambiguities.length &&
+    currentAmbiguityBriefKey === briefKey
+  );
+
   if (statusEl) {
     statusEl.hidden = true;
     statusEl.textContent = "";
     statusEl.classList.remove("info");
   }
-  bodyEl.innerHTML = '<div class="empty">Analyzing ambiguities with AI…</div>';
+
+  if (preserveExisting) {
+    setAmbiguityUpdatingNote(true, "Updating ambiguities…");
+  } else {
+    currentAmbiguityData = null;
+    currentAmbiguityBriefKey = null;
+    setAmbiguityUpdatingNote(false);
+    bodyEl.innerHTML = '<div class="empty">Analyzing ambiguities with AI…</div>';
+  }
+
   if (refreshBtn) refreshBtn.disabled = true;
 
-  var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-  ambiguityAbortController = controller;
-  var timerId = controller ? setTimeout(function () { controller.abort(); }, 20000) : null;
+  var retryDelays = [500, 1000, 2000];
+  var payloadBody = JSON.stringify({
+    request_text: currentRequestText || "",
+    fields: fields.map(toApiField),
+    title: briefShortTitle() || null
+  });
 
-  fetch(parseApiBase() + "/api/ambiguities", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      request_text: currentRequestText || "",
-      fields: fields.map(toApiField),
-      title: briefShortTitle() || null
-    }),
-    signal: controller ? controller.signal : undefined
-  })
-    .then(function (resp) {
-      if (timerId) clearTimeout(timerId);
-      if (!resp.ok) throw new Error("Ambiguity check unavailable");
-      return resp.json();
+  function runAttempt(attemptIdx) {
+    if (seq !== ambiguityRequestSeq) return;
+
+    var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    ambiguityAbortController = controller;
+    var timerId = controller ? setTimeout(function () { controller.abort(); }, 18000) : null;
+
+    fetch(parseApiBase() + "/api/ambiguities", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: payloadBody,
+      signal: controller ? controller.signal : undefined
     })
-    .then(function (data) {
-      if (seq !== ambiguityRequestSeq) return;
-      ambiguityAbortController = null;
-      if (refreshBtn) refreshBtn.disabled = false;
-      currentAmbiguityData = data;
-      renderAmbiguities(data);
-    })
-    .catch(function (err) {
-      if (timerId) clearTimeout(timerId);
-      if (err && err.name === "AbortError" && seq !== ambiguityRequestSeq) return;
-      if (seq !== ambiguityRequestSeq) return;
-      ambiguityAbortController = null;
-      if (refreshBtn) refreshBtn.disabled = false;
-      currentAmbiguityData = null;
-      renderAmbiguityUnavailable("Ambiguity check unavailable — AI is down", false);
-    });
+      .then(function (resp) {
+        if (timerId) clearTimeout(timerId);
+        if (!resp.ok) {
+          var err = new Error("Ambiguity check unavailable");
+          err.status = resp.status;
+          err.transient = resp.status >= 500 || resp.status === 429;
+          throw err;
+        }
+        return resp.json();
+      })
+      .then(function (data) {
+        if (seq !== ambiguityRequestSeq) return;
+        ambiguityAbortController = null;
+        ambiguityInFlight = false;
+        if (refreshBtn) refreshBtn.disabled = false;
+        currentAmbiguityData = data;
+        currentAmbiguityBriefKey = (data && data.available) ? getCurrentAmbiguityBriefKey() : null;
+        renderAmbiguities(data);
+      })
+      .catch(function (err) {
+        if (timerId) clearTimeout(timerId);
+        if (seq !== ambiguityRequestSeq) return;
+        ambiguityAbortController = null;
+
+        var isTransient = Boolean(
+          err && (err.transient || err.name === "AbortError" || err instanceof TypeError || !err.status)
+        );
+        if (isTransient && attemptIdx < retryDelays.length) {
+          if (preserveExisting) {
+            setAmbiguityUpdatingNote(true, "Updating ambiguities…");
+          } else {
+            bodyEl.innerHTML = '<div class="empty">Updating ambiguities…</div>';
+          }
+          ambiguityRetryTimer = setTimeout(function () {
+            ambiguityRetryTimer = null;
+            runAttempt(attemptIdx + 1);
+          }, retryDelays[attemptIdx]);
+          return;
+        }
+
+        ambiguityInFlight = false;
+        if (refreshBtn) refreshBtn.disabled = false;
+        currentAmbiguityData = null;
+        currentAmbiguityBriefKey = null;
+        renderAmbiguityUnavailable("Ambiguity check unavailable — AI is down", false);
+      });
+  }
+
+  runAttempt(0);
 }
 </script>
 </body>
