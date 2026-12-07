@@ -1,11 +1,12 @@
 """CRUD and client-link endpoints for persisted briefs in SQLite."""
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
 from app.database import get_db
 from app.models.brief import Brief
+from app.schemas.ambiguity import AmbiguityResponse
 from app.schemas.brief import (
     BriefChatRequest,
     BriefChatResponse,
@@ -18,7 +19,10 @@ from app.schemas.brief import (
     OpenQuestion,
     derive_brief_title,
 )
+from app.schemas.estimate import EstimateResponse
 from app.schemas.parse import ParsedField
+from app.services.estimator import estimate_from_fields
+from app.services.gemini_ambiguity import simulate_ambiguities
 from app.services.gemini_chat import chat_about_brief
 from app.services.gemini_parser import compute_score
 from app.utils.exceptions import AppException
@@ -80,6 +84,46 @@ def list_briefs(db: Session = Depends(get_db)) -> list[Brief]:
 def get_brief(brief_id: int, db: Session = Depends(get_db)) -> Brief:
     """Return a single saved brief including its full fields list."""
     return _get_brief_or_404(brief_id, db)
+
+
+@router.get(
+    "/briefs/{brief_id}/estimate",
+    response_model=EstimateResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Estimate a saved brief",
+)
+def get_brief_estimate(
+    brief_id: int,
+    hourly_rate: int = Query(default=1000, ge=1, le=1_000_000),
+    db: Session = Depends(get_db),
+) -> EstimateResponse:
+    """Compute a project estimate and proposal draft for a persisted brief."""
+    brief = _get_brief_or_404(brief_id, db)
+    parsed_fields = [ParsedField.model_validate(item) for item in brief.fields]
+    return estimate_from_fields(fields=parsed_fields, hourly_rate=hourly_rate, title=brief.title)
+
+
+@router.get(
+    "/briefs/{brief_id}/ambiguities",
+    response_model=AmbiguityResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Identify ambiguities for a saved brief",
+)
+async def get_brief_ambiguities(
+    brief_id: int,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> AmbiguityResponse:
+    """Analyze a saved brief's client message and fields via Gemini for scope ambiguities."""
+    brief = _get_brief_or_404(brief_id, db)
+    parsed_fields = [ParsedField.model_validate(item) for item in brief.fields]
+    return await simulate_ambiguities(
+        request_text=brief.request_text,
+        fields=parsed_fields,
+        api_key=settings.gemini_api_key,
+        model=settings.gemini_model,
+        title=brief.title,
+    )
 
 
 @router.get(

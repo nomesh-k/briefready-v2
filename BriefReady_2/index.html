@@ -125,6 +125,57 @@
   .chat-compose { display: flex; gap: 10px; align-items: flex-end; }
   .chat-compose textarea { flex: 1; min-height: 60px; font-size: max(1rem, 1em); }
   .chat-compose textarea:is(:user-invalid, .user-invalid-fallback) { border-color: #be123c; background: #fff1f2; }
+
+  /* ---------- Estimate & Proposal (Doquo-style) ---------- */
+  .est-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+  .est-title { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; color: #111827; margin-top: 2px; }
+  .est-sub { font-size: 14px; color: #6b7280; margin-top: 4px; }
+  .rate-control { display: flex; flex-direction: column; gap: 4px; min-width: 190px; }
+  .rate-control label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #6b7280; }
+  .rate-input-row { display: flex; align-items: center; gap: 6px; }
+  .rate-prefix { font-size: 15px; font-weight: 700; color: #374151; }
+  .rate-control input { width: 130px; min-height: 44px; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; font-size: max(1rem, 1em); font-weight: 600; color: #111827; background: #fff; }
+  .rate-control input:focus-visible { outline: 3px solid #4f46e5; outline-offset: 2px; border-color: #4f46e5; }
+  .rate-control input.user-invalid-fallback { border-color: #be123c; background: #fff1f2; }
+  .est-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .est-metric { border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px; background: #f9fafb; }
+  .est-metric-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #6b7280; margin-bottom: 6px; }
+  .est-metric-val { font-size: 18px; font-weight: 800; color: #111827; letter-spacing: -0.3px; }
+  .est-metric-sub { font-size: 12px; color: #6b7280; margin-top: 4px; }
+  .est-block { border-top: 1px solid #e5e7eb; padding-top: 16px; margin-top: 16px; }
+  .est-block-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: #6b7280; margin-bottom: 8px; }
+  .skills-list { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
+  .skill-pill { background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; border-radius: 99px; padding: 5px 12px; font-size: 13px; font-weight: 600; }
+  .risk-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .risk-row .chip { margin-left: 0; }
+  .risk-reason { font-size: 14px; color: #374151; }
+  .est-summary-text { font-size: 14px; font-weight: 600; color: #111827; margin-bottom: 8px; }
+  .est-list { padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 14px; color: #374151; }
+  .proposal-box { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 12px; padding: 18px; margin-top: 18px; }
+  .proposal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .proposal-title { font-size: 16px; font-weight: 800; color: #111827; }
+  .proposal-grid { display: grid; gap: 14px; }
+  .proposal-item-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #4f46e5; margin-bottom: 4px; }
+  .proposal-item-text { font-size: 14px; color: #111827; }
+  .est-alert { border-radius: 10px; padding: 12px 14px; font-size: 14px; font-weight: 600; background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; }
+  .est-alert.info { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+
+  /* ---------- Ambiguity Simulator (Doquo-style) ---------- */
+  .amb-list { display: flex; flex-direction: column; gap: 12px; }
+  .amb-card { border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; background: #f9fafb; }
+  .amb-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .amb-num { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; padding: 3px 9px; border-radius: 99px; background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; }
+  .amb-unclear { font-size: 15px; font-weight: 700; color: #111827; margin-bottom: 12px; line-height: 1.45; }
+  .amb-outcomes { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-bottom: 10px; }
+  .amb-box { border-radius: 10px; padding: 11px 13px; border: 1px solid #e5e7eb; background: #fff; font-size: 14px; color: #1f2937; }
+  .amb-box.right { background: #f0fdf4; border-color: #bbf7d0; }
+  .amb-box.wrong { background: #fff1f2; border-color: #fecdd3; }
+  .amb-box-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+  .amb-box.right .amb-box-label { color: #15803d; }
+  .amb-box.wrong .amb-box-label { color: #be123c; }
+  .amb-clarify { border-radius: 10px; padding: 11px 13px; background: #eef2ff; border: 1px solid #c7d2fe; font-size: 14px; color: #1e1b4b; }
+  .amb-clarify-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #4338ca; margin-bottom: 4px; }
+
   @media (max-width: 860px) {
     .chat-compose { flex-direction: column; align-items: stretch; }
   }
@@ -224,6 +275,43 @@
             </div>
           </div>
 
+          <div class="card" id="estimate-proposal-card">
+            <div class="est-header">
+              <div>
+                <div class="section-title" style="margin:0">Estimate &amp; Proposal</div>
+                <h2 class="est-title">Project Estimate &amp; Proposal Draft</h2>
+                <p class="est-sub">Derived from your confirmed brief fields — updates whenever fields change.</p>
+              </div>
+              <div class="rate-control">
+                <label for="hourly-rate-input">Hourly rate (₹/hour)</label>
+                <div class="rate-input-row">
+                  <span class="rate-prefix" aria-hidden="true">₹</span>
+                  <input id="hourly-rate-input" name="hourly_rate" type="number" min="1" step="50" value="1000" inputmode="numeric" aria-invalid="false">
+                </div>
+                <div class="q-error" id="hourly-rate-err" hidden>Enter a valid rate (at least ₹1/hour).</div>
+              </div>
+            </div>
+            <div id="estimate-status" class="est-alert" role="status" aria-live="polite" hidden></div>
+            <div id="estimate-body">
+              <div class="empty">Calculating estimate…</div>
+            </div>
+          </div>
+
+          <div class="card" id="ambiguity-simulator-card">
+            <div class="est-header">
+              <div>
+                <div class="section-title" style="margin:0">Ambiguity Simulator</div>
+                <h2 class="est-title">What Could Go Wrong If Assumed?</h2>
+                <p class="est-sub">AI checks the original client message and assumed fields for unclear words that could shift scope.</p>
+              </div>
+              <button type="button" class="btn secondary" id="ambiguity-refresh-btn" onclick="requestAmbiguities()">Re-check ambiguities</button>
+            </div>
+            <div id="ambiguity-status" class="est-alert" role="status" aria-live="polite" hidden></div>
+            <div id="ambiguity-body">
+              <div class="empty">Analyzing ambiguities…</div>
+            </div>
+          </div>
+
           <div class="card" id="brief-chat-card">
             <div class="section-title" style="margin-top:0">Ask AI about this brief</div>
             <p class="sub" style="margin-bottom:14px">Ask follow-up questions about gaps or options. Any suggestion stays tagged as <b>AI suggestion — not confirmed</b> until you confirm it.</p>
@@ -302,6 +390,14 @@ var fields = [];
 var currentBriefId = null;
 var chatHistoryByBrief = {};
 var activeChatKey = "draft";
+var currentEstimate = null;
+var estimateRequestSeq = 0;
+var estimateAbortController = null;
+var estimateRateTimer = null;
+var lastValidHourlyRate = 1000;
+var currentAmbiguityData = null;
+var ambiguityRequestSeq = 0;
+var ambiguityAbortController = null;
 
 var SECTION_ORDER = ["Project goal", "Business", "Features", "Pages & content", "Style direction", "Budget", "Timeline"];
 var CRUMB_NAMES = { paste: "New Brief", brief: "Project Brief", client: "Client Questions", saved: "My Briefs" };
@@ -664,6 +760,8 @@ function showView(name) {
   document.getElementById("crumb-name").textContent = (name === "brief" && briefGenerated) ? briefTitleText() : (CRUMB_NAMES[name] || name);
   if (name === "saved") renderSaved();
   if (name === "client") renderClientQuestions();
+  if (name === "brief" && briefGenerated && !currentEstimate) requestEstimate();
+  if (name === "brief" && briefGenerated && !currentAmbiguityData && !ambiguityAbortController) requestAmbiguities();
   window.scrollTo(0, 0);
 }
 
@@ -725,6 +823,7 @@ function finishGenerateBrief(parsedFields, parsedScore, parsedQuestionsLeft) {
   briefGenerated = true;
   renderBrief();
   renderBriefChat();
+  requestAmbiguities();
   showView("brief");
 }
 
@@ -805,6 +904,7 @@ function renderBrief() {
   document.getElementById("fields-wrap").innerHTML = html;
   renderQuestions();
   updateScore();
+  requestEstimate();
 }
 
 function renderQuestions() {
@@ -1178,6 +1278,7 @@ function openLocalSaved(i) {
   document.getElementById("static-note").style.display = "none";
   renderBrief();
   renderBriefChat();
+  requestAmbiguities();
   showView("brief");
 }
 
@@ -1207,6 +1308,7 @@ function openSaved(id) {
       dismissBriefBanner();
       renderBrief();
       renderBriefChat();
+      requestAmbiguities();
       showView("brief");
     })
     .catch(function () {
@@ -1822,6 +1924,368 @@ function sendBriefChatMessage() {
   });
   renderBriefChat();
 })();
+
+/* ---------- Estimate & Proposal (Brief Review) ---------- */
+function formatInr(amount) {
+  var num = Number(amount);
+  if (!Number.isFinite(num)) return "₹0";
+  return "₹" + Math.round(num).toLocaleString("en-IN");
+}
+
+function getHourlyRate() {
+  var input = document.getElementById("hourly-rate-input");
+  if (!input) return lastValidHourlyRate;
+  var parsed = Math.round(Number(input.value));
+  if (!Number.isFinite(parsed) || parsed < 1) return lastValidHourlyRate;
+  lastValidHourlyRate = parsed;
+  return parsed;
+}
+
+function setHourlyRateError(showError) {
+  var input = document.getElementById("hourly-rate-input");
+  var errEl = document.getElementById("hourly-rate-err");
+  if (!input || !errEl) return;
+  errEl.hidden = !showError;
+  input.classList.toggle("user-invalid-fallback", showError);
+  input.setAttribute("aria-invalid", showError ? "true" : "false");
+  if (showError) input.setAttribute("aria-describedby", errEl.id);
+  else input.removeAttribute("aria-describedby");
+}
+
+function levelChipClass(level) {
+  if (level === "Low") return "confirmed";
+  if (level === "High") return "missing";
+  return "assumed";
+}
+
+function renderEstimateUnavailable(message, isInfo) {
+  var statusEl = document.getElementById("estimate-status");
+  var bodyEl = document.getElementById("estimate-body");
+  if (statusEl) {
+    statusEl.textContent = message;
+    statusEl.classList.toggle("info", Boolean(isInfo));
+    statusEl.hidden = false;
+  }
+  if (bodyEl) bodyEl.innerHTML = "";
+}
+
+function renderEstimate(data) {
+  var statusEl = document.getElementById("estimate-status");
+  var bodyEl = document.getElementById("estimate-body");
+  if (!bodyEl) return;
+
+  if (!data || !data.can_estimate) {
+    var msg = (data && data.unavailable_reason)
+      ? data.unavailable_reason
+      : "Confirm at least the project type to generate an estimate.";
+    renderEstimateUnavailable(msg, true);
+    return;
+  }
+
+  if (statusEl) {
+    statusEl.hidden = true;
+    statusEl.textContent = "";
+    statusEl.classList.remove("info");
+  }
+
+  var complexity = data.complexity || "Medium";
+  var riskLevel = data.risk_level || "Medium";
+  var hoursRange = data.hours_min + "\u2013" + data.hours_max + " hours";
+  var weeksRange = data.weeks_min + "\u2013" + data.weeks_max + " weeks";
+  var costRange = formatInr(data.cost_min) + " \u2013 " + formatInr(data.cost_max);
+  var skills = Array.isArray(data.skills_required) ? data.skills_required : [];
+  var assumptions = Array.isArray(data.assumptions) ? data.assumptions : [];
+  var proposal = data.proposal || null;
+
+  var html = "";
+  html += '<div class="est-grid">';
+  html += '<div class="est-metric"><div class="est-metric-label">Complexity</div><div class="est-metric-val"><span class="chip ' + levelChipClass(complexity) + '">' + escapeHtml(complexity) + '</span></div></div>';
+  html += '<div class="est-metric"><div class="est-metric-label">Development time</div><div class="est-metric-val" id="est-hours">' + escapeHtml(hoursRange) + '</div><div class="est-metric-sub">Based on confirmed scope</div></div>';
+  html += '<div class="est-metric"><div class="est-metric-label">Timeline</div><div class="est-metric-val" id="est-timeline">' + escapeHtml(weeksRange) + '</div><div class="est-metric-sub">~25 focused hours/week</div></div>';
+  html += '<div class="est-metric"><div class="est-metric-label">Estimated cost</div><div class="est-metric-val" id="est-cost">' + escapeHtml(costRange) + '</div><div class="est-metric-sub">At ' + escapeHtml(formatInr(data.hourly_rate)) + '/hour</div></div>';
+  html += '</div>';
+
+  html += '<div class="est-block">';
+  html += '<div class="est-block-label">Skills required</div>';
+  html += '<ul class="skills-list">' + skills.map(function (s) {
+    return '<li class="skill-pill">' + escapeHtml(s) + '</li>';
+  }).join("") + '</ul>';
+  html += '</div>';
+
+  html += '<div class="est-block">';
+  html += '<div class="est-block-label">Risk</div>';
+  html += '<div class="risk-row"><span class="chip ' + levelChipClass(riskLevel) + '">' + escapeHtml(riskLevel) + '</span><span class="risk-reason">' + escapeHtml(data.risk_reason || "") + '</span></div>';
+  html += '</div>';
+
+  html += '<div class="est-block">';
+  html += '<div class="est-block-label">Assumptions behind this estimate</div>';
+  if (data.assumptions_summary) {
+    html += '<p class="est-summary-text">' + escapeHtml(data.assumptions_summary) + '</p>';
+  }
+  if (assumptions.length) {
+    html += '<ul class="est-list">' + assumptions.map(function (a) {
+      return '<li>' + escapeHtml(a) + '</li>';
+    }).join("") + '</ul>';
+  }
+  html += '</div>';
+
+  if (proposal) {
+    html += '<div class="proposal-box" id="proposal-draft-box">';
+    html += '<div class="proposal-head"><h3 class="proposal-title">Proposal Draft</h3><button type="button" class="btn secondary" onclick="copyProposal()">Copy proposal</button></div>';
+    html += '<div class="proposal-grid">';
+    html += '<div><div class="proposal-item-label">Scope summary</div><div class="proposal-item-text">' + escapeHtml(proposal.scope_summary || "") + '</div></div>';
+    html += '<div><div class="proposal-item-label">Deliverables (confirmed fields)</div><ul class="est-list">' + (proposal.deliverables || []).map(function (d) {
+      return '<li>' + escapeHtml(d) + '</li>';
+    }).join("") + '</ul></div>';
+    html += '<div><div class="proposal-item-label">Timeline</div><div class="proposal-item-text">' + escapeHtml(proposal.timeline || "") + '</div></div>';
+    html += '<div><div class="proposal-item-label">Budget</div><div class="proposal-item-text">' + escapeHtml(proposal.budget || "") + '</div></div>';
+    html += '<div><div class="proposal-item-label">Payment milestones</div><ul class="est-list">' + (proposal.payment_milestones || []).map(function (m) {
+      return '<li>' + escapeHtml(m) + '</li>';
+    }).join("") + '</ul></div>';
+    html += '<div><div class="proposal-item-label">Exclusions (not included)</div><ul class="est-list">' + (proposal.exclusions || []).map(function (ex) {
+      return '<li>' + escapeHtml(ex) + '</li>';
+    }).join("") + '</ul></div>';
+    html += '</div></div>';
+  }
+
+  bodyEl.innerHTML = html;
+}
+
+function proposalText() {
+  if (!currentEstimate || !currentEstimate.can_estimate || !currentEstimate.proposal) return "";
+  var p = currentEstimate.proposal;
+  var lines = [];
+  lines.push("PROPOSAL DRAFT — " + briefTitleText().toUpperCase());
+  lines.push("");
+  lines.push("Scope Summary:");
+  lines.push(p.scope_summary || "");
+  lines.push("");
+  lines.push("Deliverables:");
+  (p.deliverables || []).forEach(function (d) { lines.push("- " + d); });
+  lines.push("");
+  lines.push("Timeline: " + (p.timeline || ""));
+  lines.push("Budget: " + (p.budget || ""));
+  lines.push("");
+  lines.push("Payment Milestones:");
+  (p.payment_milestones || []).forEach(function (m) { lines.push("- " + m); });
+  lines.push("");
+  lines.push("Exclusions (Not Included):");
+  (p.exclusions || []).forEach(function (ex) { lines.push("- " + ex); });
+  return lines.join("\n");
+}
+
+function copyProposal() {
+  var text = proposalText();
+  if (!text) { toast("No proposal available to copy."); return; }
+  copyTextToClipboard(text, "Proposal draft copied to clipboard.");
+}
+
+function requestEstimate() {
+  if (!briefGenerated || !Array.isArray(fields) || !fields.length) return;
+  var bodyEl = document.getElementById("estimate-body");
+  var statusEl = document.getElementById("estimate-status");
+  if (!bodyEl) return;
+
+  if (estimateAbortController) {
+    estimateAbortController.abort();
+    estimateAbortController = null;
+  }
+
+  currentEstimate = null;
+  var seq = ++estimateRequestSeq;
+  if (statusEl) {
+    statusEl.hidden = true;
+    statusEl.textContent = "";
+    statusEl.classList.remove("info");
+  }
+  bodyEl.innerHTML = '<div class="empty">Calculating estimate…</div>';
+
+  var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  estimateAbortController = controller;
+  var timerId = controller ? setTimeout(function () { controller.abort(); }, 6000) : null;
+
+  fetch(parseApiBase() + "/api/estimate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      fields: fields.map(toApiField),
+      hourly_rate: getHourlyRate(),
+      title: briefShortTitle() || null
+    }),
+    signal: controller ? controller.signal : undefined
+  })
+    .then(function (resp) {
+      if (timerId) clearTimeout(timerId);
+      if (!resp.ok) throw new Error("Estimate failed");
+      return resp.json();
+    })
+    .then(function (data) {
+      if (seq !== estimateRequestSeq) return;
+      estimateAbortController = null;
+      currentEstimate = data;
+      renderEstimate(data);
+    })
+    .catch(function (err) {
+      if (timerId) clearTimeout(timerId);
+      if (err && err.name === "AbortError" && seq !== estimateRequestSeq) return;
+      if (seq !== estimateRequestSeq) return;
+      estimateAbortController = null;
+      currentEstimate = null;
+      renderEstimateUnavailable("Estimate unavailable — backend is down", false);
+    });
+}
+
+(function initEstimateControls() {
+  var rateInput = document.getElementById("hourly-rate-input");
+  if (!rateInput) return;
+
+  var edited = false;
+  function handleRateChange(immediate) {
+    var raw = rateInput.value.trim();
+    var parsed = Math.round(Number(raw));
+    if (!raw || !Number.isFinite(parsed) || parsed < 1) {
+      if (edited || immediate) setHourlyRateError(true);
+      return;
+    }
+    setHourlyRateError(false);
+    lastValidHourlyRate = parsed;
+    clearTimeout(estimateRateTimer);
+    if (immediate) {
+      if (briefGenerated) requestEstimate();
+    } else {
+      estimateRateTimer = setTimeout(function () {
+        if (briefGenerated) requestEstimate();
+      }, 220);
+    }
+  }
+
+  rateInput.addEventListener("input", function () {
+    edited = true;
+    handleRateChange(false);
+  });
+  rateInput.addEventListener("change", function () {
+    edited = true;
+    handleRateChange(true);
+  });
+  rateInput.addEventListener("blur", function () {
+    if (edited) handleRateChange(true);
+  });
+})();
+
+/* ---------- AI Ambiguity Simulator (Brief Review) ---------- */
+function renderAmbiguityUnavailable(message, isInfo) {
+  var statusEl = document.getElementById("ambiguity-status");
+  var bodyEl = document.getElementById("ambiguity-body");
+  if (statusEl) {
+    statusEl.textContent = message;
+    statusEl.classList.toggle("info", Boolean(isInfo));
+    statusEl.hidden = false;
+  }
+  if (bodyEl) bodyEl.innerHTML = "";
+}
+
+function renderAmbiguities(data) {
+  var statusEl = document.getElementById("ambiguity-status");
+  var bodyEl = document.getElementById("ambiguity-body");
+  if (!bodyEl) return;
+
+  if (!data || !data.available || !Array.isArray(data.ambiguities) || !data.ambiguities.length) {
+    var msg = (data && data.message)
+      ? data.message
+      : "Ambiguity check unavailable — AI is down";
+    var isInfo = Boolean(data && data.available === false && data.message);
+    renderAmbiguityUnavailable(msg, isInfo);
+    return;
+  }
+
+  if (statusEl) {
+    statusEl.hidden = true;
+    statusEl.textContent = "";
+    statusEl.classList.remove("info");
+  }
+
+  var html = '<div class="amb-list">';
+  data.ambiguities.forEach(function (item, idx) {
+    var matchedField = item.related_field_id
+      ? fields.find(function (f) { return f.id === item.related_field_id; })
+      : null;
+
+    html += '<article class="amb-card">';
+    html += '<div class="amb-top"><span class="amb-num">Ambiguity ' + (idx + 1) + '</span>';
+    if (matchedField) {
+      html += '<span class="chip ' + matchedField.state.toLowerCase() + '">' + escapeHtml(matchedField.label + " (" + matchedField.state + ")") + '</span>';
+    }
+    html += '</div>';
+    html += '<h3 class="amb-unclear">' + escapeHtml(item.unclear_point || "") + '</h3>';
+    html += '<div class="amb-outcomes">';
+    html += '<div class="amb-box right"><div class="amb-box-label">If assumption is right</div><div>' + escapeHtml(item.if_correct || "") + '</div></div>';
+    html += '<div class="amb-box wrong"><div class="amb-box-label">If assumption is wrong</div><div>' + escapeHtml(item.if_wrong || "") + '</div></div>';
+    html += '</div>';
+    html += '<div class="amb-clarify"><div class="amb-clarify-label">Clarify with client before starting</div><div>' + escapeHtml(item.clarify_question || "") + '</div></div>';
+    html += '</article>';
+  });
+  html += '</div>';
+  bodyEl.innerHTML = html;
+}
+
+function requestAmbiguities() {
+  if (!briefGenerated || !Array.isArray(fields) || !fields.length) return;
+  var bodyEl = document.getElementById("ambiguity-body");
+  var statusEl = document.getElementById("ambiguity-status");
+  var refreshBtn = document.getElementById("ambiguity-refresh-btn");
+  if (!bodyEl) return;
+
+  if (ambiguityAbortController) {
+    ambiguityAbortController.abort();
+    ambiguityAbortController = null;
+  }
+
+  currentAmbiguityData = null;
+  var seq = ++ambiguityRequestSeq;
+  if (statusEl) {
+    statusEl.hidden = true;
+    statusEl.textContent = "";
+    statusEl.classList.remove("info");
+  }
+  bodyEl.innerHTML = '<div class="empty">Analyzing ambiguities with AI…</div>';
+  if (refreshBtn) refreshBtn.disabled = true;
+
+  var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  ambiguityAbortController = controller;
+  var timerId = controller ? setTimeout(function () { controller.abort(); }, 20000) : null;
+
+  fetch(parseApiBase() + "/api/ambiguities", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      request_text: currentRequestText || "",
+      fields: fields.map(toApiField),
+      title: briefShortTitle() || null
+    }),
+    signal: controller ? controller.signal : undefined
+  })
+    .then(function (resp) {
+      if (timerId) clearTimeout(timerId);
+      if (!resp.ok) throw new Error("Ambiguity check unavailable");
+      return resp.json();
+    })
+    .then(function (data) {
+      if (seq !== ambiguityRequestSeq) return;
+      ambiguityAbortController = null;
+      if (refreshBtn) refreshBtn.disabled = false;
+      currentAmbiguityData = data;
+      renderAmbiguities(data);
+    })
+    .catch(function (err) {
+      if (timerId) clearTimeout(timerId);
+      if (err && err.name === "AbortError" && seq !== ambiguityRequestSeq) return;
+      if (seq !== ambiguityRequestSeq) return;
+      ambiguityAbortController = null;
+      if (refreshBtn) refreshBtn.disabled = false;
+      currentAmbiguityData = null;
+      renderAmbiguityUnavailable("Ambiguity check unavailable — AI is down", false);
+    });
+}
 </script>
 </body>
 </html>
