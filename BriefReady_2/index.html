@@ -932,6 +932,7 @@ function renderBrief() {
   document.getElementById("fields-wrap").innerHTML = html;
   renderQuestions();
   updateScore();
+  syncAmbiguityFieldLabels();
   requestEstimate();
 }
 
@@ -1779,6 +1780,9 @@ function ensureBackendBriefForChat() {
       }
       currentBriefId = savedBrief.id;
       activeChatKey = newKey;
+      if (currentAmbiguityData && currentAmbiguityData.available) {
+        currentAmbiguityBriefKey = newKey;
+      }
       return currentBriefId;
     })
     .catch(function (err) {
@@ -2341,6 +2345,42 @@ function renderAmbiguityUnavailable(message, isInfo) {
   if (bodyEl) bodyEl.innerHTML = "";
 }
 
+function syncAmbiguityFieldLabels() {
+  var bodyEl = document.getElementById("ambiguity-body");
+  if (!bodyEl) return;
+  if (
+    !currentAmbiguityData ||
+    !currentAmbiguityData.available ||
+    !Array.isArray(currentAmbiguityData.ambiguities) ||
+    !currentAmbiguityData.ambiguities.length
+  ) {
+    return;
+  }
+  if (currentAmbiguityBriefKey !== getCurrentAmbiguityBriefKey()) return;
+
+  var cards = bodyEl.querySelectorAll(".amb-card[data-related-field-id]");
+  cards.forEach(function (card) {
+    var fieldId = card.getAttribute("data-related-field-id");
+    if (!fieldId) return;
+    var topEl = card.querySelector(".amb-top");
+    if (!topEl) return;
+    var matchedField = fields.find(function (f) { return f.id === fieldId; });
+    var chipEl = topEl.querySelector(".chip");
+
+    if (matchedField) {
+      if (!chipEl) {
+        chipEl = document.createElement("span");
+        topEl.appendChild(chipEl);
+      }
+      var state = String(matchedField.state || "MISSING");
+      chipEl.className = "chip " + state.toLowerCase();
+      chipEl.textContent = matchedField.label + " (" + state + ")";
+    } else if (chipEl) {
+      chipEl.remove();
+    }
+  });
+}
+
 function renderAmbiguities(data) {
   var statusEl = document.getElementById("ambiguity-status");
   var bodyEl = document.getElementById("ambiguity-body");
@@ -2365,11 +2405,12 @@ function renderAmbiguities(data) {
 
   var html = '<div class="amb-list">';
   data.ambiguities.forEach(function (item, idx) {
-    var matchedField = item.related_field_id
-      ? fields.find(function (f) { return f.id === item.related_field_id; })
+    var fieldId = item.related_field_id ? String(item.related_field_id) : "";
+    var matchedField = fieldId
+      ? fields.find(function (f) { return f.id === fieldId; })
       : null;
 
-    html += '<article class="amb-card">';
+    html += '<article class="amb-card"' + (fieldId ? ' data-related-field-id="' + escapeAttr(fieldId) + '"' : '') + '>';
     html += '<div class="amb-top"><span class="amb-num">Ambiguity ' + (idx + 1) + '</span>';
     if (matchedField) {
       html += '<span class="chip ' + matchedField.state.toLowerCase() + '">' + escapeHtml(matchedField.label + " (" + matchedField.state + ")") + '</span>';
