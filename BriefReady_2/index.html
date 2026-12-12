@@ -21,6 +21,11 @@
   .side-nav button { display: block; width: 100%; text-align: left; background: none; border: none; padding: 9px 10px; border-radius: 8px; font-size: 14px; font-weight: 500; color: #4b5563; cursor: pointer; font-family: inherit; }
   .side-nav button:hover { background: #f3f4f6; color: #111827; }
   .side-nav button.active { background: #eef2ff; color: #4f46e5; font-weight: 700; }
+  .side-shortcut { margin-top: 12px; padding-top: 12px; border-top: 1px solid #e5e7eb; }
+  .side-shortcut-btn { display: flex; align-items: center; gap: 9px; width: 100%; text-align: left; background: #eef2ff; border: 1px solid #c7d2fe; padding: 9px 11px; border-radius: 9px; font-size: 14px; font-weight: 700; color: #4f46e5; cursor: pointer; font-family: inherit; transition: background 0.15s ease, border-color 0.15s ease; }
+  .side-shortcut-btn:hover { background: #e0e7ff; border-color: #a5b4fc; }
+  .side-shortcut-btn:focus-visible { outline: 3px solid #4f46e5; outline-offset: 2px; }
+  .side-shortcut-btn svg { flex: none; color: #4f46e5; }
 
   /* ---------- Main column + top bar ---------- */
   .main-col { display: flex; flex-direction: column; min-width: 0; }
@@ -32,6 +37,8 @@
   .mobile-nav { display: none; background: #fff; border-bottom: 1px solid #e5e7eb; padding: 8px 12px; gap: 6px; overflow-x: auto; position: sticky; top: 57px; z-index: 9; }
   .mobile-nav button { flex: none; background: none; border: 1px solid #e5e7eb; padding: 7px 12px; border-radius: 99px; font-size: 13px; font-weight: 600; color: #4b5563; cursor: pointer; font-family: inherit; white-space: nowrap; }
   .mobile-nav button.active { background: #eef2ff; color: #4f46e5; border-color: #c7d2fe; }
+  .mobile-nav button.mobile-shortcut-btn { display: inline-flex; align-items: center; gap: 5px; background: #eef2ff; color: #4f46e5; border-color: #c7d2fe; font-weight: 700; margin-left: auto; }
+  .mobile-nav button.mobile-shortcut-btn:hover { background: #e0e7ff; }
 
   /* ---------- Document area (faint dotted grid, Doquo-style) ---------- */
   .content { padding: 32px 28px 64px; background-image: radial-gradient(#dfe3ea 1px, transparent 1px); background-size: 22px 22px; flex: 1; }
@@ -260,6 +267,13 @@
       <button data-view="client" onclick="goClient()">Client Questions</button>
       <button data-view="saved" onclick="showView('saved')">My Briefs</button>
     </nav>
+    <div class="side-shortcut">
+      <div class="side-label">Shortcut</div>
+      <button type="button" id="sidebar-ask-ai-btn" class="side-shortcut-btn" onclick="goAskAi()" title="Jump to AI chat on Brief Review">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Ask AI</span>
+      </button>
+    </div>
   </aside>
 
   <div class="main-col">
@@ -276,6 +290,10 @@
       <button data-view="brief" onclick="goBrief()">Brief Review</button>
       <button data-view="client" onclick="goClient()">Client Questions</button>
       <button data-view="saved" onclick="showView('saved')">My Briefs</button>
+      <button type="button" id="mobile-ask-ai-btn" class="mobile-shortcut-btn" onclick="goAskAi()" title="Jump to AI chat on Brief Review">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Ask AI</span>
+      </button>
     </nav>
 
     <main class="content">
@@ -1044,12 +1062,12 @@ function setAlertWithRetry(el, message, retryLabel, onRetry, isInfo) {
   el.hidden = false;
 }
 
-function showView(name, skipSave) {
+function showView(name, skipSave, skipScrollTop) {
   currentViewName = name;
   document.querySelectorAll(".view").forEach(function (v) { v.classList.remove("active"); });
   var targetView = document.getElementById("view-" + name);
   if (targetView) targetView.classList.add("active");
-  document.querySelectorAll(".side-nav button, .mobile-nav button").forEach(function (b) {
+  document.querySelectorAll(".side-nav button[data-view], .mobile-nav button[data-view]").forEach(function (b) {
     b.classList.toggle("active", b.getAttribute("data-view") === name);
   });
   document.getElementById("crumb-name").textContent = (name === "brief" && briefGenerated) ? briefTitleText() : (CRUMB_NAMES[name] || name);
@@ -1058,7 +1076,45 @@ function showView(name, skipSave) {
   if (name === "brief" && briefGenerated && !currentEstimate) requestEstimate();
   if (name === "brief" && briefGenerated && !currentAmbiguityData && !ambiguityInFlight) requestAmbiguities();
   if (!skipSave) saveSessionState();
-  window.scrollTo(0, 0);
+  if (!skipScrollTop) window.scrollTo(0, 0);
+}
+
+var askAiCooldownUntil = 0;
+
+function goAskAi() {
+  if (!briefGenerated) {
+    toast("Generate or open a brief first, then ask AI about it.");
+    return;
+  }
+  var now = Date.now();
+  var wasOnBrief = currentViewName === "brief";
+  if (!wasOnBrief) {
+    showView("brief", false, true);
+  }
+  var chatCard = document.getElementById("brief-chat-card");
+  var chatInput = document.getElementById("brief-chat-input");
+  if (wasOnBrief && now < askAiCooldownUntil && chatInput && document.activeElement === chatInput) {
+    return;
+  }
+  askAiCooldownUntil = now + 450;
+
+  var scrollAndFocus = function () {
+    if (chatCard && typeof chatCard.scrollIntoView === "function") {
+      chatCard.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    if (chatInput) {
+      try {
+        chatInput.focus({ preventScroll: true });
+      } catch (_e) {
+        chatInput.focus();
+      }
+    }
+  };
+  if (typeof requestAnimationFrame === "function" && !wasOnBrief) {
+    requestAnimationFrame(scrollAndFocus);
+  } else {
+    scrollAndFocus();
+  }
 }
 
 function goBrief() {
