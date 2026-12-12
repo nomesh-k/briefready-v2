@@ -294,6 +294,7 @@
             <div class="row brief-actions-top">
               <button type="button" class="btn" onclick="copyBrief()">Copy brief</button>
               <button type="button" class="btn secondary" onclick="downloadBrief()">Download (.md)</button>
+              <button type="button" class="btn secondary" id="download-pdf-btn" onclick="downloadBriefPdf()">Download PDF</button>
               <button type="button" class="btn secondary" id="save-brief-btn" onclick="saveBrief()">Save brief</button>
               <button type="button" class="btn secondary" onclick="previewClientLink()">Preview client link</button>
             </div>
@@ -1192,6 +1193,334 @@ function downloadBrief() {
   a.click();
   URL.revokeObjectURL(a.href);
   toast("Brief downloaded.");
+}
+
+function safePdfFilename(title) {
+  var slug = String(title || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  return slug ? ("briefready-" + slug + ".pdf") : "briefready-brief.pdf";
+}
+
+function triggerBlobDownload(blob, filename) {
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+}
+
+function pdfAsciiSafe(str) {
+  return String(str || "")
+    .replace(/\u20B9/g, "Rs. ")
+    .replace(/[\u2014\u2013]/g, "-")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[^\x20-\x7E\n]/g, " ");
+}
+
+function pdfEscapeString(str) {
+  return pdfAsciiSafe(str).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+}
+
+function pdfWrapText(text, maxChars) {
+  var lines = [];
+  var paragraphs = pdfAsciiSafe(text).split(/\r?\n/);
+  paragraphs.forEach(function (para) {
+    var trimmed = para.trim();
+    if (!trimmed) {
+      lines.push("");
+      return;
+    }
+    var words = trimmed.split(/\s+/);
+    var cur = "";
+    words.forEach(function (w) {
+      var cand = cur ? (cur + " " + w) : w;
+      if (cand.length <= maxChars) {
+        cur = cand;
+      } else {
+        if (cur) lines.push(cur);
+        while (w.length > maxChars) {
+          lines.push(w.slice(0, maxChars));
+          w = w.slice(maxChars);
+        }
+        cur = w;
+      }
+    });
+    if (cur) lines.push(cur);
+  });
+  return lines.length ? lines : [""];
+}
+
+function buildLocalBriefPdfBlob(title, reqText, briefFields, briefScore, briefQuestionsLeft, estimateObj) {
+  var pageW = 595.28;
+  var pageH = 841.89;
+  var marginL = 46;
+  var marginR = 46;
+  var contentW = pageW - marginL - marginR;
+  var pages = [[]];
+  var y = pageH - 52;
+
+  function addPage() {
+    pages.push([]);
+    y = pageH - 52;
+  }
+
+  function ensureY(needed) {
+    if (y - needed < 52) addPage();
+  }
+
+  function curOps() {
+    return pages[pages.length - 1];
+  }
+
+  function drawRect(x, rectY, w, h, fillRgb, strokeRgb) {
+    var ops = curOps();
+    ops.push("q");
+    if (fillRgb) ops.push(fillRgb + " rg");
+    if (strokeRgb) ops.push(strokeRgb + " RG 0.6 w");
+    ops.push(x.toFixed(2) + " " + rectY.toFixed(2) + " " + w.toFixed(2) + " " + h.toFixed(2) + " re " + (fillRgb && strokeRgb ? "B" : (fillRgb ? "f" : "S")));
+    ops.push("Q");
+  }
+
+  function drawText(x, textY, text, fontKey, size, colorRgb) {
+    var ops = curOps();
+    ops.push("BT /" + fontKey + " " + size + " Tf " + (colorRgb || "0.067 0.094 0.153") + " rg " + x.toFixed(2) + " " + textY.toFixed(2) + " Td (" + pdfEscapeString(text) + ") Tj ET");
+  }
+
+  // Indigo top bar and brand header
+  drawRect(0, pageH - 8, pageW, 8, "0.310 0.275 0.898", null);
+  drawText(marginL, y, "BriefReady  |  PROJECT BRIEF", "F2", 10, "0.310 0.275 0.898");
+  y -= 24;
+
+  pdfWrapText(title || "Project Brief", 46).forEach(function (line) {
+    ensureY(22);
+    drawText(marginL, y, line, "F2", 18, "0.067 0.094 0.153");
+    y -= 21;
+  });
+
+  drawText(marginL, y, "Date: " + new Date().toLocaleString("en-IN"), "F1", 9.5, "0.420 0.447 0.502");
+  y -= 18;
+
+  // Score box + progress bar
+  ensureY(54);
+  drawRect(marginL, y - 40, contentW, 44, "0.976 0.980 0.984", "0.898 0.906 0.922");
+  var qWord = briefQuestionsLeft === 1 ? "question" : "questions";
+  drawText(marginL + 12, y - 14, briefScore + "% complete - " + briefQuestionsLeft + " " + qWord + " left", "F2", 11, "0.310 0.275 0.898");
+  drawRect(marginL + 12, y - 30, contentW - 24, 7, "0.898 0.906 0.922", null);
+  var pct = Math.max(0, Math.min(100, Number(briefScore) || 0));
+  if (pct > 0) drawRect(marginL + 12, y - 30, (contentW - 24) * (pct / 100), 7, "0.310 0.275 0.898", null);
+  y -= 56;
+
+  // Original request
+  if (reqText && reqText.trim()) {
+    var reqLines = pdfWrapText('"' + reqText.trim() + '"', 82);
+    var reqBoxH = 22 + reqLines.length * 13;
+    ensureY(reqBoxH + 10);
+    drawRect(marginL, y - reqBoxH + 12, contentW, reqBoxH, "0.976 0.980 0.984", "0.898 0.906 0.922");
+    drawText(marginL + 12, y - 2, "ORIGINAL REQUEST", "F2", 8.5, "0.310 0.275 0.898");
+    var ry = y - 16;
+    reqLines.forEach(function (line) {
+      drawText(marginL + 12, ry, line, "F1", 9.5, "0.216 0.255 0.318");
+      ry -= 13;
+    });
+    y -= (reqBoxH + 8);
+  }
+
+  // Brief Details heading
+  ensureY(26);
+  drawText(marginL, y, "Brief Details", "F2", 12, "0.310 0.275 0.898");
+  y -= 6;
+  drawRect(marginL, y, contentW, 0.8, "0.780 0.824 0.996", null);
+  y -= 16;
+
+  SECTION_ORDER.forEach(function (sec) {
+    var secFields = (briefFields || []).filter(function (f) { return f.section === sec; });
+    if (!secFields.length) return;
+    ensureY(22);
+    drawText(marginL, y, sec.toUpperCase(), "F2", 8.5, "0.420 0.447 0.502");
+    y -= 14;
+
+    secFields.forEach(function (f) {
+      var state = f.state || "MISSING";
+      var valStr = state === "MISSING" ? "Not stated yet" : (f.value || "-");
+      var valLines = pdfWrapText(valStr, 68);
+      var extraLines = [];
+      if (f.source) extraLines = extraLines.concat(pdfWrapText("Source: " + f.source, 82));
+      if (f.note && state === "ASSUMED") extraLines = extraLines.concat(pdfWrapText("Note: " + f.note, 82));
+      if (f.question && state === "MISSING") extraLines = extraLines.concat(pdfWrapText("Question: " + f.question, 82));
+
+      var boxH = 22 + valLines.length * 13 + extraLines.length * 11 + (extraLines.length ? 4 : 0);
+      ensureY(boxH + 8);
+      drawRect(marginL, y - boxH + 12, contentW, boxH, "1 1 1", "0.898 0.906 0.922");
+
+      var stateColor = state === "CONFIRMED" ? "0.082 0.502 0.239" : (state === "ASSUMED" ? "0.706 0.325 0.035" : "0.745 0.071 0.235");
+      drawText(marginL + 10, y - 1, f.label || "Detail", "F2", 8.5, "0.420 0.447 0.502");
+      drawText(marginL + contentW - 68, y - 1, "[" + state + "]", "F2", 8, stateColor);
+
+      var vy = y - 15;
+      valLines.forEach(function (vl) {
+        drawText(marginL + 10, vy, vl, "F2", 10, state === "MISSING" ? stateColor : "0.067 0.094 0.153");
+        vy -= 13;
+      });
+      extraLines.forEach(function (el) {
+        drawText(marginL + 10, vy, el, "F1", 8.5, "0.420 0.447 0.502");
+        vy -= 11;
+      });
+      y -= (boxH + 6);
+    });
+  });
+
+  // Open Questions for Client
+  var missing = (briefFields || []).filter(function (f) { return f.state === "MISSING" && f.question; });
+  ensureY(32);
+  y -= 4;
+  drawText(marginL, y, "Open Questions for Client", "F2", 12, "0.310 0.275 0.898");
+  y -= 6;
+  drawRect(marginL, y, contentW, 0.8, "0.780 0.824 0.996", null);
+  y -= 16;
+
+  if (!missing.length) {
+    ensureY(18);
+    drawText(marginL, y, "All client questions have been answered.", "F1", 9.5, "0.082 0.502 0.239");
+    y -= 18;
+  } else {
+    missing.forEach(function (f, i) {
+      var qLines = pdfWrapText("Q" + (i + 1) + ". " + f.label + ": " + f.question, 82);
+      ensureY(qLines.length * 13 + 8);
+      qLines.forEach(function (ql) {
+        drawText(marginL, y, ql, "F1", 9.5, "0.067 0.094 0.153");
+        y -= 13;
+      });
+      y -= 4;
+    });
+  }
+
+  // Estimate Summary (if available)
+  if (estimateObj && estimateObj.can_estimate) {
+    ensureY(76);
+    y -= 6;
+    drawText(marginL, y, "Estimate Summary", "F2", 12, "0.310 0.275 0.898");
+    y -= 6;
+    drawRect(marginL, y, contentW, 0.8, "0.780 0.824 0.996", null);
+    y -= 16;
+    var estLines = [
+      "Complexity: " + (estimateObj.complexity || "-") + "   |   Hours: " + estimateObj.hours_min + "-" + estimateObj.hours_max + " hours",
+      "Timeline: " + estimateObj.weeks_min + "-" + estimateObj.weeks_max + " weeks   |   Cost: " + formatInr(estimateObj.cost_min || 0) + " - " + formatInr(estimateObj.cost_max || 0)
+    ];
+    if (estimateObj.risk_reason) {
+      estLines = estLines.concat(pdfWrapText("Risk (" + estimateObj.risk_level + "): " + estimateObj.risk_reason, 82));
+    }
+    estLines.forEach(function (el) {
+      ensureY(14);
+      drawText(marginL, y, el, "F1", 9.5, "0.067 0.094 0.153");
+      y -= 14;
+    });
+  }
+
+  // Assemble valid PDF 1.4 objects
+  var objects = [];
+  objects.push("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+  var kidsRefs = [];
+  var nextObjNum = 5;
+  var pageNums = [];
+  pages.forEach(function (_ops, idx) {
+    pageNums.push(nextObjNum);
+    kidsRefs.push(nextObjNum + " 0 R");
+    nextObjNum += 2;
+  });
+  objects.push("2 0 obj\n<< /Type /Pages /Kids [" + kidsRefs.join(" ") + "] /Count " + pages.length + " >>\nendobj\n");
+  objects.push("3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n");
+  objects.push("4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n");
+
+  pages.forEach(function (ops, idx) {
+    var pageObjNum = pageNums[idx];
+    var contentObjNum = pageObjNum + 1;
+    var streamBody = ops.join("\n") + "\n";
+    objects.push(pageObjNum + " 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + pageW + " " + pageH + "] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents " + contentObjNum + " 0 R >>\nendobj\n");
+    objects.push(contentObjNum + " 0 obj\n<< /Length " + streamBody.length + " >>\nstream\n" + streamBody + "endstream\nendobj\n");
+  });
+
+  var pdfStr = "%PDF-1.4\n";
+  var offsets = [0];
+  objects.forEach(function (obj) {
+    offsets.push(pdfStr.length);
+    pdfStr += obj;
+  });
+  var xrefOffset = pdfStr.length;
+  pdfStr += "xref\n0 " + (objects.length + 1) + "\n";
+  pdfStr += "0000000000 65535 f \n";
+  for (var oi = 1; oi < offsets.length; oi++) {
+    pdfStr += String(offsets[oi]).padStart(10, "0") + " 00000 n \n";
+  }
+  pdfStr += "trailer\n<< /Size " + (objects.length + 1) + " /Root 1 0 R >>\nstartxref\n" + xrefOffset + "\n%%EOF\n";
+
+  var bytes = new Uint8Array(pdfStr.length);
+  for (var bi = 0; bi < pdfStr.length; bi++) {
+    bytes[bi] = pdfStr.charCodeAt(bi) & 0xff;
+  }
+  return new Blob([bytes], { type: "application/pdf" });
+}
+
+function downloadBriefPdf() {
+  if (!briefGenerated) { toast("Generate a brief first."); return; }
+  var btn = document.getElementById("download-pdf-btn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Preparing PDF…";
+  }
+
+  var title = briefShortTitle() || "Project Brief";
+  var rawQuote = (document.getElementById("original-quote").textContent || "").replace(/^\u201C|\u201D$/g, "");
+  var reqText = currentRequestText || rawQuote || SAMPLE_REQUEST;
+  var rate = lastValidHourlyRate || 1000;
+  var fallbackName = safePdfFilename(title);
+
+  var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  var timerId = controller ? setTimeout(function () { controller.abort(); }, 10000) : null;
+
+  var fetchPromise = currentBriefId != null
+    ? fetch(parseApiBase() + "/api/briefs/" + encodeURIComponent(currentBriefId) + "/pdf?hourly_rate=" + encodeURIComponent(rate), {
+        signal: controller ? controller.signal : undefined
+      })
+    : fetch(parseApiBase() + "/api/briefs/pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: title,
+          request_text: reqText,
+          fields: fields.map(toApiField),
+          hourly_rate: rate
+        }),
+        signal: controller ? controller.signal : undefined
+      });
+
+  fetchPromise
+    .then(function (resp) {
+      if (timerId) clearTimeout(timerId);
+      if (!resp.ok) throw new Error("PDF export failed");
+      var disp = resp.headers ? (resp.headers.get("Content-Disposition") || "") : "";
+      var match = disp.match(/filename="([^"]+)"/i);
+      var filename = (match && match[1]) ? match[1] : fallbackName;
+      return resp.blob().then(function (blob) {
+        if (!blob || !blob.size) throw new Error("Empty PDF");
+        triggerBlobDownload(blob, filename);
+        toast("PDF downloaded.");
+      });
+    })
+    .catch(function () {
+      if (timerId) clearTimeout(timerId);
+      var localBlob = buildLocalBriefPdfBlob(title, reqText, fields, score, questionsLeft, currentEstimate);
+      triggerBlobDownload(localBlob, fallbackName);
+      toast("PDF downloaded (offline copy).");
+    })
+    .finally(function () {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Download PDF";
+      }
+    });
 }
 
 function toApiField(f) {

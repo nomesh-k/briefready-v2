@@ -166,3 +166,12 @@ class BriefChatResponse(BaseModel):
 
     answer: str
     suggestions: list[BriefChatSuggestion]
+
+
+class BriefPdfRequest(BaseModel):
+    """Payload accepted by POST /api/briefs/pdf for exporting an unsaved draft brief."""
+
+    title: str | None = Field(default=None)
+    request_text: str = Field(default="")
+    fields: list[ParsedField]
+    hourly_rate: int = Field(default=1000, ge=1, le=1_000_000)

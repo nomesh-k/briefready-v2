@@ -1,6 +1,6 @@
 """CRUD and client-link endpoints for persisted briefs in SQLite."""
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
@@ -13,6 +13,7 @@ from app.schemas.brief import (
     BriefChatResponse,
     BriefCreate,
     BriefDetail,
+    BriefPdfRequest,
     BriefQuestionsResponse,
     BriefSummary,
     BriefUpdate,
@@ -27,6 +28,7 @@ from app.services.estimator import estimate_from_fields
 from app.services.gemini_ambiguity import simulate_ambiguities
 from app.services.gemini_chat import chat_about_brief
 from app.services.gemini_parser import compute_score
+from app.services.pdf_exporter import build_brief_pdf, build_pdf_filename
 from app.utils.exceptions import AppException
 
 router = APIRouter(tags=["briefs"])
@@ -167,6 +169,71 @@ def get_brief_estimate(
     brief = _get_brief_or_404(brief_id, db)
     parsed_fields = [ParsedField.model_validate(item) for item in brief.fields]
     return estimate_from_fields(fields=parsed_fields, hourly_rate=hourly_rate, title=brief.title)
+
+
+@router.get(
+    "/briefs/{brief_id}/pdf",
+    status_code=status.HTTP_200_OK,
+    summary="Export a saved brief as a downloadable PDF",
+)
+def export_saved_brief_pdf(
+    brief_id: int,
+    hourly_rate: int = Query(default=1000, ge=1, le=1_000_000),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Render and return a clean PDF document for the saved brief's current state."""
+    brief = _get_brief_or_404(brief_id, db)
+    parsed_fields = [ParsedField.model_validate(item) for item in brief.fields]
+    estimate = estimate_from_fields(fields=parsed_fields, hourly_rate=hourly_rate, title=brief.title)
+    pdf_bytes = build_brief_pdf(
+        title=brief.title,
+        request_text=brief.request_text,
+        fields=parsed_fields,
+        score=brief.score,
+        questions_left=brief.questions_left,
+        estimate=estimate,
+        created_at=brief.updated_at or brief.created_at,
+    )
+    filename = build_pdf_filename(brief.title)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.post(
+    "/briefs/pdf",
+    status_code=status.HTTP_200_OK,
+    summary="Export an unsaved draft brief as a downloadable PDF",
+)
+def export_draft_brief_pdf(payload: BriefPdfRequest) -> Response:
+    """Render and return a clean PDF document for an unsaved draft brief."""
+    resolved_title = (
+        payload.title.strip()
+        if payload.title and payload.title.strip()
+        else derive_brief_title(payload.fields)
+    )
+    score, questions_left = compute_score(payload.fields)
+    estimate = estimate_from_fields(
+        fields=payload.fields,
+        hourly_rate=payload.hourly_rate,
+        title=resolved_title,
+    )
+    pdf_bytes = build_brief_pdf(
+        title=resolved_title,
+        request_text=payload.request_text,
+        fields=payload.fields,
+        score=score,
+        questions_left=questions_left,
+        estimate=estimate,
+    )
+    filename = build_pdf_filename(resolved_title)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 @router.get(
