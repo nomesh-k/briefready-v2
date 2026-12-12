@@ -21,11 +21,15 @@
   .side-nav button { display: block; width: 100%; text-align: left; background: none; border: none; padding: 9px 10px; border-radius: 8px; font-size: 14px; font-weight: 500; color: #4b5563; cursor: pointer; font-family: inherit; }
   .side-nav button:hover { background: #f3f4f6; color: #111827; }
   .side-nav button.active { background: #eef2ff; color: #4f46e5; font-weight: 700; }
-  .side-shortcut { margin-top: 12px; padding-top: 12px; border-top: 1px solid #e5e7eb; }
-  .side-shortcut-btn { display: flex; align-items: center; gap: 9px; width: 100%; text-align: left; background: #eef2ff; border: 1px solid #c7d2fe; padding: 9px 11px; border-radius: 9px; font-size: 14px; font-weight: 700; color: #4f46e5; cursor: pointer; font-family: inherit; transition: background 0.15s ease, border-color 0.15s ease; }
-  .side-shortcut-btn:hover { background: #e0e7ff; border-color: #a5b4fc; }
+  .side-shortcut { margin-top: 12px; padding-top: 12px; border-top: 1px solid #e5e7eb; display: flex; flex-direction: column; gap: 6px; }
+  .side-shortcut .side-label { padding-bottom: 2px; }
+  .side-shortcut-btn { display: flex; align-items: center; gap: 9px; width: 100%; text-align: left; background: #f8faff; border: 1px solid #e0e7ff; padding: 8px 11px; border-radius: 9px; font-size: 13.5px; font-weight: 600; color: #4f46e5; cursor: pointer; font-family: inherit; transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease; }
+  .side-shortcut-btn:hover { background: #eef2ff; border-color: #c7d2fe; }
   .side-shortcut-btn:focus-visible { outline: 3px solid #4f46e5; outline-offset: 2px; }
-  .ai-logo-badge { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 6px; background: #4f46e5; color: #fff; font-size: 11px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; flex: none; }
+  .side-shortcut-btn.primary { background: #4f46e5; border-color: #4f46e5; color: #fff; font-size: 14px; font-weight: 700; padding: 9px 11px; box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25); }
+  .side-shortcut-btn.primary:hover { background: #4338ca; border-color: #4338ca; }
+  .side-shortcut-icon { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; flex: none; color: #4f46e5; }
+  .ai-logo-badge { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 6px; background: rgba(255, 255, 255, 0.18); border: 1.5px solid rgba(255, 255, 255, 0.65); color: #fff; font-size: 11px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; flex: none; }
 
   /* ---------- Main column + top bar ---------- */
   .main-col { display: flex; flex-direction: column; min-width: 0; }
@@ -34,11 +38,14 @@
   .crumbs span { margin: 0 6px; color: #d1d5db; }
   .crumbs b { color: #111827; font-weight: 600; }
   .top-actions { margin-left: auto; display: flex; gap: 8px; flex-shrink: 0; }
-  .mobile-nav { display: none; background: #fff; border-bottom: 1px solid #e5e7eb; padding: 8px 12px; gap: 6px; overflow-x: auto; position: sticky; top: 57px; z-index: 9; }
-  .mobile-nav button { flex: none; background: none; border: 1px solid #e5e7eb; padding: 7px 12px; border-radius: 99px; font-size: 13px; font-weight: 600; color: #4b5563; cursor: pointer; font-family: inherit; white-space: nowrap; }
+  .mobile-nav { display: none; background: #fff; border-bottom: 1px solid #e5e7eb; padding: 8px 12px; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .mobile-nav button { flex: none; background: none; border: 1px solid #e5e7eb; padding: 7px 11px; border-radius: 99px; font-size: 13px; font-weight: 600; color: #4b5563; cursor: pointer; font-family: inherit; white-space: nowrap; }
   .mobile-nav button.active { background: #eef2ff; color: #4f46e5; border-color: #c7d2fe; }
-  .mobile-nav button.mobile-shortcut-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px 6px 8px; background: #eef2ff; color: #4f46e5; border-color: #c7d2fe; font-weight: 700; margin-left: auto; }
-  .mobile-nav button.mobile-shortcut-btn:hover { background: #e0e7ff; }
+  .mobile-nav-divider { flex-basis: 100%; height: 1px; background: #e5e7eb; margin: 2px 0; }
+  .mobile-nav button.mobile-shortcut-btn { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; background: #f8faff; color: #4f46e5; border-color: #e0e7ff; font-size: 12.5px; font-weight: 600; }
+  .mobile-nav button.mobile-shortcut-btn:hover { background: #eef2ff; border-color: #c7d2fe; }
+  .mobile-nav button.mobile-shortcut-btn.primary { padding: 5px 11px 5px 7px; background: #4f46e5; color: #fff; border-color: #4f46e5; font-weight: 700; box-shadow: 0 1px 4px rgba(79, 70, 229, 0.25); }
+  .mobile-nav button.mobile-shortcut-btn.primary:hover { background: #4338ca; border-color: #4338ca; }
   .mobile-nav button.mobile-shortcut-btn .ai-logo-badge { width: 20px; height: 20px; border-radius: 5px; font-size: 10px; }
 
   /* ---------- Document area (faint dotted grid, Doquo-style) ---------- */
@@ -270,9 +277,21 @@
     </nav>
     <div class="side-shortcut">
       <div class="side-label">Shortcut</div>
-      <button type="button" id="sidebar-ask-ai-btn" class="side-shortcut-btn" onclick="goAskAi()" title="Jump to AI chat on Brief Review">
+      <button type="button" id="sidebar-ask-ai-btn" class="side-shortcut-btn primary" onclick="goAskAi()" title="Jump to AI chat on Brief Review">
         <span class="ai-logo-badge" aria-hidden="true">AI</span>
         <span>Ask AI</span>
+      </button>
+      <button type="button" id="sidebar-estimate-btn" class="side-shortcut-btn" onclick="goBriefSection('estimate-proposal-card')" title="Jump to Estimate &amp; Proposal on Brief Review">
+        <span class="side-shortcut-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="12" y2="14"/><line x1="8" y1="18" x2="12" y2="18"/></svg></span>
+        <span>Estimate &amp; Proposal</span>
+      </button>
+      <button type="button" id="sidebar-ambiguity-btn" class="side-shortcut-btn" onclick="goBriefSection('ambiguity-simulator-card')" title="Jump to Ambiguity Simulator on Brief Review">
+        <span class="side-shortcut-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+        <span>Ambiguity</span>
+      </button>
+      <button type="button" id="sidebar-scope-btn" class="side-shortcut-btn" onclick="goBriefSection('scope-creep-card')" title="Jump to Scope Baseline Check on Brief Review">
+        <span class="side-shortcut-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></span>
+        <span>Scope Baseline Check</span>
       </button>
     </div>
   </aside>
@@ -291,10 +310,14 @@
       <button data-view="brief" onclick="goBrief()">Brief Review</button>
       <button data-view="client" onclick="goClient()">Client Questions</button>
       <button data-view="saved" onclick="showView('saved')">My Briefs</button>
-      <button type="button" id="mobile-ask-ai-btn" class="mobile-shortcut-btn" onclick="goAskAi()" title="Jump to AI chat on Brief Review">
+      <div class="mobile-nav-divider" aria-hidden="true"></div>
+      <button type="button" id="mobile-ask-ai-btn" class="mobile-shortcut-btn primary" onclick="goAskAi()" title="Jump to AI chat on Brief Review">
         <span class="ai-logo-badge" aria-hidden="true">AI</span>
         <span>Ask AI</span>
       </button>
+      <button type="button" id="mobile-estimate-btn" class="mobile-shortcut-btn" onclick="goBriefSection('estimate-proposal-card')" title="Jump to Estimate &amp; Proposal on Brief Review">Estimate &amp; Proposal</button>
+      <button type="button" id="mobile-ambiguity-btn" class="mobile-shortcut-btn" onclick="goBriefSection('ambiguity-simulator-card')" title="Jump to Ambiguity Simulator on Brief Review">Ambiguity</button>
+      <button type="button" id="mobile-scope-btn" class="mobile-shortcut-btn" onclick="goBriefSection('scope-creep-card')" title="Jump to Scope Baseline Check on Brief Review">Scope Baseline Check</button>
     </nav>
 
     <main class="content">
@@ -1080,11 +1103,12 @@ function showView(name, skipSave, skipScrollTop) {
   if (!skipScrollTop) window.scrollTo(0, 0);
 }
 
-var askAiCooldownUntil = 0;
+var sectionShortcutCooldownUntil = 0;
+var lastShortcutTargetId = "";
 
-function goAskAi() {
+function goBriefSection(cardId, focusSelector, emptyMessage) {
   if (!briefGenerated) {
-    toast("Generate or open a brief first, then ask AI about it.");
+    toast(emptyMessage || "Generate or open a brief first.");
     return;
   }
   var now = Date.now();
@@ -1092,22 +1116,26 @@ function goAskAi() {
   if (!wasOnBrief) {
     showView("brief", false, true);
   }
-  var chatCard = document.getElementById("brief-chat-card");
-  var chatInput = document.getElementById("brief-chat-input");
-  if (wasOnBrief && now < askAiCooldownUntil && chatInput && document.activeElement === chatInput) {
+  var card = document.getElementById(cardId);
+  var focusEl = focusSelector ? document.querySelector(focusSelector) : null;
+  if (wasOnBrief && lastShortcutTargetId === cardId && now < sectionShortcutCooldownUntil) {
+    if (focusEl && document.activeElement !== focusEl) {
+      try { focusEl.focus({ preventScroll: true }); } catch (_e) { focusEl.focus(); }
+    }
     return;
   }
-  askAiCooldownUntil = now + 450;
+  lastShortcutTargetId = cardId;
+  sectionShortcutCooldownUntil = now + 450;
 
   var scrollAndFocus = function () {
-    if (chatCard && typeof chatCard.scrollIntoView === "function") {
-      chatCard.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (card && typeof card.scrollIntoView === "function") {
+      card.scrollIntoView({ behavior: "smooth", block: focusSelector ? "center" : "start" });
     }
-    if (chatInput) {
+    if (focusEl) {
       try {
-        chatInput.focus({ preventScroll: true });
+        focusEl.focus({ preventScroll: true });
       } catch (_e) {
-        chatInput.focus();
+        focusEl.focus();
       }
     }
   };
@@ -1116,6 +1144,10 @@ function goAskAi() {
   } else {
     scrollAndFocus();
   }
+}
+
+function goAskAi() {
+  goBriefSection("brief-chat-card", "#brief-chat-input", "Generate or open a brief first, then ask AI about it.");
 }
 
 function goBrief() {
