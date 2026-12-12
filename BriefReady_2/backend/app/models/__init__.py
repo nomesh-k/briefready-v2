@@ -1,5 +1,5 @@
 """SQLAlchemy ORM models package."""
 
-from app.models.brief import Brief
+from app.models.brief import Brief, BriefVersion
 
-__all__ = ["Brief"]
+__all__ = ["Brief", "BriefVersion"]

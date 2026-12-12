@@ -1,11 +1,12 @@
 """CRUD and client-link endpoints for persisted briefs in SQLite."""
 
 from fastapi import APIRouter, Depends, Query, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
 from app.database import get_db
-from app.models.brief import Brief
+from app.models.brief import Brief, BriefVersion
 from app.schemas.ambiguity import AmbiguityResponse
 from app.schemas.brief import (
     BriefChatRequest,
@@ -15,6 +16,7 @@ from app.schemas.brief import (
     BriefQuestionsResponse,
     BriefSummary,
     BriefUpdate,
+    BriefVersionDetail,
     ClientAnswersRequest,
     OpenQuestion,
     derive_brief_title,
@@ -42,6 +44,68 @@ def _get_brief_or_404(brief_id: int, db: Session) -> Brief:
     return brief
 
 
+def _next_version_number(brief_id: int, db: Session) -> int:
+    """Return the next sequential 1-based version number for a brief."""
+    latest = (
+        db.query(func.max(BriefVersion.version_number))
+        .filter(BriefVersion.brief_id == brief_id)
+        .scalar()
+    )
+    return int(latest or 0) + 1
+
+
+def _record_brief_version(brief: Brief, change_note: str, db: Session) -> BriefVersion:
+    """Append an immutable version snapshot for the current brief state."""
+    version = BriefVersion(
+        brief_id=brief.id,
+        version_number=_next_version_number(brief.id, db),
+        title=brief.title,
+        request_text=brief.request_text,
+        fields=[dict(field) for field in brief.fields],
+        score=brief.score,
+        questions_left=brief.questions_left,
+        change_note=(change_note.strip() or "Brief updated")[:255],
+    )
+    db.add(version)
+    return version
+
+
+def _infer_change_note(
+    old_fields: list[dict],
+    new_fields: list[dict],
+    old_title: str,
+    new_title: str,
+) -> str:
+    """Derive a concise change summary when PATCH /briefs/{id} omits change_note."""
+    old_by_id = {str(f.get("id")): f for f in old_fields}
+    new_by_id = {str(f.get("id")): f for f in new_fields}
+
+    for fid, old_f in old_by_id.items():
+        if fid not in new_by_id:
+            return f"Assumption removed: {old_f.get('label') or fid}"
+
+    for fid, new_f in new_by_id.items():
+        old_f = old_by_id.get(fid)
+        label = str(new_f.get("label") or fid)
+        if old_f is None:
+            return f"Field added: {label}"
+        if old_f != new_f:
+            old_state = old_f.get("state")
+            new_state = new_f.get("state")
+            new_source = str(new_f.get("source") or "").strip().lower()
+            if old_state != "ASSUMED" and new_state == "ASSUMED" and new_source == "ai suggestion":
+                return f"AI suggestion accepted: {label}"
+            if old_state == "ASSUMED" and new_state == "CONFIRMED":
+                return f"Assumption confirmed: {label}"
+            if old_state == "MISSING" and new_state == "CONFIRMED":
+                return f"Client answered: {label}"
+            return f"Field edited: {label}"
+
+    if new_title != old_title:
+        return "Title updated"
+    return "Brief updated"
+
+
 @router.post(
     "/briefs",
     response_model=BriefDetail,
@@ -49,7 +113,7 @@ def _get_brief_or_404(brief_id: int, db: Session) -> Brief:
     summary="Save a brief",
 )
 def create_brief(payload: BriefCreate, db: Session = Depends(get_db)) -> Brief:
-    """Persist a structured brief in SQLite and return it with its generated id."""
+    """Persist a structured brief in SQLite, record version 1, and return it."""
     resolved_title = payload.title.strip() if payload.title and payload.title.strip() else derive_brief_title(payload.fields)
     brief = Brief(
         title=resolved_title,
@@ -59,6 +123,8 @@ def create_brief(payload: BriefCreate, db: Session = Depends(get_db)) -> Brief:
         questions_left=payload.questions_left,
     )
     db.add(brief)
+    db.flush()
+    _record_brief_version(brief, "Initial brief saved", db)
     db.commit()
     db.refresh(brief)
     return brief
@@ -193,6 +259,7 @@ def submit_brief_answers(
             )
 
     updated_fields: list[ParsedField] = []
+    answered_labels: list[str] = []
     for raw_field in brief.fields:
         field_copy = dict(raw_field)
         field_id = str(field_copy.get("id"))
@@ -203,6 +270,7 @@ def submit_brief_answers(
             field_copy["source"] = answer_text
             field_copy["question"] = None
             field_copy["note"] = None
+            answered_labels.append(str(field_copy.get("label") or field_id))
         updated_fields.append(ParsedField.model_validate(field_copy))
 
     new_score, new_questions_left = compute_score(updated_fields)
@@ -211,6 +279,7 @@ def submit_brief_answers(
     brief.questions_left = new_questions_left
 
     db.add(brief)
+    _record_brief_version(brief, f"Client answered: {', '.join(answered_labels)}", db)
     db.commit()
     db.refresh(brief)
     return brief
@@ -227,16 +296,83 @@ def update_brief(
     payload: BriefUpdate,
     db: Session = Depends(get_db),
 ) -> Brief:
-    """Update a saved brief's fields and recompute completeness score and questions_left."""
+    """Update a saved brief's fields, recompute score, and record a version when changed."""
     brief = _get_brief_or_404(brief_id, db)
+    old_fields = [dict(field) for field in brief.fields]
+    old_title = brief.title
+    new_fields_dicts = [field.model_dump() for field in payload.fields]
+    new_title = payload.title.strip() if payload.title and payload.title.strip() else brief.title
+
     new_score, new_questions_left = compute_score(payload.fields)
-    if payload.title and payload.title.strip():
-        brief.title = payload.title.strip()
-    brief.fields = [field.model_dump() for field in payload.fields]
+    brief.title = new_title
+    brief.fields = new_fields_dicts
     brief.score = new_score
     brief.questions_left = new_questions_left
 
     db.add(brief)
+    if new_fields_dicts != old_fields or new_title != old_title:
+        note = (
+            payload.change_note.strip()
+            if payload.change_note and payload.change_note.strip()
+            else _infer_change_note(old_fields, new_fields_dicts, old_title, new_title)
+        )
+        _record_brief_version(brief, note, db)
+    db.commit()
+    db.refresh(brief)
+    return brief
+
+
+@router.get(
+    "/briefs/{brief_id}/versions",
+    response_model=list[BriefVersionDetail],
+    status_code=status.HTTP_200_OK,
+    summary="List version snapshots for a saved brief",
+)
+def list_brief_versions(brief_id: int, db: Session = Depends(get_db)) -> list[BriefVersion]:
+    """Return all saved versions for a brief ordered newest first."""
+    _get_brief_or_404(brief_id, db)
+    return (
+        db.query(BriefVersion)
+        .filter(BriefVersion.brief_id == brief_id)
+        .order_by(BriefVersion.version_number.desc(), BriefVersion.id.desc())
+        .all()
+    )
+
+
+@router.post(
+    "/briefs/{brief_id}/versions/{version_id}/restore",
+    response_model=BriefDetail,
+    status_code=status.HTTP_200_OK,
+    summary="Restore a saved brief to an earlier version",
+)
+def restore_brief_version(
+    brief_id: int,
+    version_id: int,
+    db: Session = Depends(get_db),
+) -> Brief:
+    """Copy a historical version's fields into the current brief and record a new version."""
+    brief = _get_brief_or_404(brief_id, db)
+    version = (
+        db.query(BriefVersion)
+        .filter(BriefVersion.brief_id == brief_id, BriefVersion.id == version_id)
+        .first()
+    )
+    if version is None:
+        raise AppException(
+            message="Version not found.",
+            status_code=status.HTTP_404_NOT_FOUND,
+            code="brief_version_not_found",
+        )
+
+    restored_fields = [ParsedField.model_validate(item) for item in version.fields]
+    new_score, new_questions_left = compute_score(restored_fields)
+    brief.title = version.title
+    brief.fields = [field.model_dump() for field in restored_fields]
+    brief.score = new_score
+    brief.questions_left = new_questions_left
+
+    db.add(brief)
+    _record_brief_version(brief, f"Restored from v{version.version_number}", db)
     db.commit()
     db.refresh(brief)
     return brief

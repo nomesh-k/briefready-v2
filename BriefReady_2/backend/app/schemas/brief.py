@@ -110,6 +110,24 @@ class BriefUpdate(BaseModel):
 
     fields: list[ParsedField]
     title: str | None = Field(default=None)
+    change_note: str | None = Field(default=None, max_length=255)
+
+
+class BriefVersionDetail(BaseModel):
+    """Single immutable version snapshot returned by GET /api/briefs/{id}/versions."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    brief_id: int
+    version_number: int
+    title: str
+    request_text: str
+    fields: list[ParsedField]
+    score: int
+    questions_left: int
+    change_note: str
+    created_at: datetime
 
 
 class BriefChatHistoryTurn(BaseModel):

@@ -192,6 +192,26 @@
   .brief-actions-top { margin: 14px 0 4px; padding-bottom: 16px; border-bottom: 1px solid #e5e7eb; }
   .amb-updating { font-size: 13px; font-weight: 600; color: #4f46e5; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; }
 
+  /* ---------- Version History (Brief Review) ---------- */
+  .history-list { display: flex; flex-direction: column; gap: 10px; }
+  .history-item { border: 1px solid #e5e7eb; border-radius: 12px; padding: 13px 16px; background: #fff; display: flex; align-items: center; justify-content: space-between; gap: 14px; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; }
+  .history-item:hover { border-color: #4f46e5; background: #fafbff; }
+  .history-item.active { border-color: #4f46e5; background: #eef2ff; }
+  .history-main { flex: 1; min-width: 0; }
+  .history-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+  .history-ver-pill { font-size: 11px; font-weight: 800; letter-spacing: 0.05em; padding: 3px 9px; border-radius: 99px; background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; }
+  .history-latest-pill { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: #dcfce7; color: #15803d; }
+  .history-score-pill { font-size: 12px; font-weight: 700; color: #111827; background: #f3f4f6; padding: 2px 9px; border-radius: 99px; }
+  .history-change { font-size: 14px; font-weight: 700; color: #111827; }
+  .history-meta { font-size: 13px; color: #6b7280; }
+  .history-restore-btn { flex: none; padding: 8px 14px; font-size: 13px; }
+  .history-preview { margin-top: 16px; border: 1px solid #c7d2fe; border-radius: 12px; padding: 18px; background: #f9fafb; }
+  .history-preview-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid #e5e7eb; }
+  .history-preview-title { font-size: 16px; font-weight: 800; color: #111827; }
+  .history-preview-meta { font-size: 13px; color: #4b5563; margin-top: 3px; }
+  .history-preview-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .history-preview-actions .btn { padding: 7px 13px; font-size: 13px; }
+
   @media (max-width: 860px) {
     .chat-compose { flex-direction: column; align-items: stretch; }
   }
@@ -342,6 +362,21 @@
               <div class="q-error" id="brief-chat-err" hidden>Please type a question before sending.</div>
             </form>
           </div>
+
+          <div class="card" id="brief-history-card">
+            <div class="est-header" style="margin-bottom:14px">
+              <div>
+                <div class="section-title" style="margin:0">History</div>
+                <h2 class="est-title">Brief Versions</h2>
+                <p class="est-sub">Snapshots saved automatically when the brief changes. Click a version to view it without altering the current brief, or restore it as a new version.</p>
+              </div>
+            </div>
+            <div id="brief-history-status" class="est-alert" role="status" aria-live="polite" hidden></div>
+            <div id="brief-history-list">
+              <div class="empty">No saved versions yet — click Save brief to start version history.</div>
+            </div>
+            <div id="brief-history-preview" class="history-preview" hidden></div>
+          </div>
         </section>
 
         <!-- ============ SCREEN C: CLIENT QUESTIONS ============ -->
@@ -412,6 +447,10 @@ var briefGenerated = false;
 var currentRequestText = SAMPLE_REQUEST;
 var fields = [];
 var currentBriefId = null;
+var currentLocalIdx = null;
+var briefVersions = [];
+var selectedVersionId = null;
+var briefDirty = false;
 var chatHistoryByBrief = {};
 var activeChatKey = "draft";
 var currentEstimate = null;
@@ -843,6 +882,10 @@ function finishGenerateBrief(parsedFields, parsedScore, parsedQuestionsLeft) {
   score = parsedScore;
   questionsLeft = parsedQuestionsLeft;
   currentBriefId = null;
+  currentLocalIdx = null;
+  briefVersions = [];
+  selectedVersionId = null;
+  briefDirty = false;
   dismissBriefBanner();
   activeChatKey = "draft";
   chatHistoryByBrief[activeChatKey] = [];
@@ -851,6 +894,7 @@ function finishGenerateBrief(parsedFields, parsedScore, parsedQuestionsLeft) {
   briefGenerated = true;
   renderBrief();
   renderBriefChat();
+  renderBriefHistory();
   requestAmbiguities();
   showView("brief");
 }
@@ -971,16 +1015,20 @@ function renderClientQuestions() {
 }
 
 function submitClientAnswers() {
-  var answered = 0;
+  var answeredLabels = [];
   fields.forEach(function (f) {
     if (f.state !== "MISSING") return;
     var input = document.getElementById("cans-" + f.id);
-    if (input && input.value.trim()) { applyAnswer(f, input.value.trim(), "Client answer"); answered++; }
+    if (input && input.value.trim()) {
+      applyAnswer(f, input.value.trim(), "Client answer");
+      answeredLabels.push(f.label);
+    }
   });
-  if (!answered) { toast("Answer at least one question first."); return; }
+  if (!answeredLabels.length) { toast("Answer at least one question first."); return; }
   document.getElementById("client-thanks").style.display = "block";
   renderBrief();
-  toast(answered + " answer" + (answered > 1 ? "s" : "") + " added to the brief.");
+  persistBriefFieldChange("Client answered: " + answeredLabels.join(", "));
+  toast(answeredLabels.length + " answer" + (answeredLabels.length > 1 ? "s" : "") + " added to the brief.");
 }
 
 function answerField(id) {
@@ -989,6 +1037,7 @@ function answerField(id) {
   if (!input || !input.value.trim()) { toast("Type the answer first."); return; }
   applyAnswer(f, input.value.trim(), "Client answer");
   renderBrief();
+  persistBriefFieldChange("Client answered: " + f.label);
   toast("Answer saved — field is now Confirmed.");
 }
 
@@ -1003,14 +1052,17 @@ function acceptField(id) {
   f.state = "CONFIRMED"; f.source = "Confirmed by freelancer"; f.note = "";
   score = Math.min(100, score + 3);
   renderBrief();
+  persistBriefFieldChange("Assumption confirmed: " + f.label);
   toast("Assumption accepted — now Confirmed.");
 }
 
 function rejectField(id) {
   var idx = fields.findIndex(function (x) { return x.id === id; });
+  var removedLabel = idx > -1 ? fields[idx].label : id;
   if (idx > -1) fields.splice(idx, 1);
   score = Math.max(0, score - 2);
   renderBrief();
+  persistBriefFieldChange("Assumption removed: " + removedLabel);
   toast("Assumption removed from the brief.");
 }
 
@@ -1021,8 +1073,19 @@ function editField(id) {
   el.innerHTML = '<input id="edit-' + id + '" value="' + escapeAttr(f.value) + '">';
   var input = document.getElementById("edit-" + id);
   input.focus(); input.select();
-  input.addEventListener("keydown", function (e) { if (e.key === "Enter") saveEdit(id); });
-  input.addEventListener("blur", function () { saveEdit(id); });
+  var committed = false;
+  function commitEdit() {
+    if (committed) return;
+    committed = true;
+    saveEdit(id);
+  }
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      commitEdit();
+    }
+  });
+  input.addEventListener("blur", commitEdit);
 }
 
 function saveEdit(id) {
@@ -1030,8 +1093,15 @@ function saveEdit(id) {
   var input = document.getElementById("edit-" + id);
   if (!input || !f) return;
   var v = input.value.trim();
-  if (v && v !== f.value) { f.value = v; toast("Field updated."); }
+  var changed = Boolean(v && v !== f.value);
+  if (changed) {
+    f.value = v;
+    toast("Field updated.");
+  }
   renderBrief();
+  if (changed) {
+    persistBriefFieldChange("Field edited: " + f.label);
+  }
 }
 
 function updateScore() {
@@ -1137,8 +1207,62 @@ function toApiField(f) {
   };
 }
 
+function makeLocalVersionSnapshot(versionNumber, title, reqText, briefFields, briefScore, briefQuestionsLeft, changeNote) {
+  return {
+    id: versionNumber,
+    version_number: versionNumber,
+    title: title,
+    request_text: reqText,
+    fields: JSON.parse(JSON.stringify(briefFields || [])),
+    score: briefScore,
+    questions_left: briefQuestionsLeft,
+    change_note: changeNote || "Brief updated",
+    created_at: new Date().toISOString()
+  };
+}
+
+function appendLocalBriefVersion(localIdx, changeNote) {
+  var saved = JSON.parse(localStorage.getItem("briefready-briefs") || "[]");
+  var item = saved[localIdx];
+  if (!item) return;
+  var versions = Array.isArray(item.versions) ? item.versions : [];
+  var nextNum = versions.length ? (Number(versions[0].version_number) || versions.length) + 1 : 1;
+  var rawQuote = (document.getElementById("original-quote").textContent || "").replace(/^\u201C|\u201D$/g, "");
+  var reqText = currentRequestText || rawQuote || item.request || SAMPLE_REQUEST;
+  var title = briefShortTitle() || item.title || "Untitled brief";
+  var snap = makeLocalVersionSnapshot(nextNum, title, reqText, fields, score, questionsLeft, changeNote);
+  versions.unshift(snap);
+  item.title = title;
+  item.score = score;
+  item.questionsLeft = questionsLeft;
+  item.fields = JSON.parse(JSON.stringify(fields));
+  item.request = reqText;
+  item.date = new Date().toLocaleString("en-IN");
+  item.versions = versions;
+  saved[localIdx] = item;
+  localStorage.setItem("briefready-briefs", JSON.stringify(saved));
+  briefVersions = versions;
+  renderBriefHistory();
+}
+
 function saveBriefLocal(title, reqText) {
   var saved = JSON.parse(localStorage.getItem("briefready-briefs") || "[]");
+  if (currentLocalIdx != null && saved[currentLocalIdx]) {
+    var existing = saved[currentLocalIdx];
+    var existingVersions = Array.isArray(existing.versions) ? existing.versions : [];
+    var latest = existingVersions[0];
+    var changed = !latest || JSON.stringify(latest.fields) !== JSON.stringify(fields) || latest.title !== title;
+    if (changed) {
+      appendLocalBriefVersion(currentLocalIdx, existingVersions.length ? "Brief updated" : "Initial brief saved");
+    } else {
+      briefVersions = existingVersions;
+      renderBriefHistory();
+    }
+    toast("Brief saved to My Briefs.");
+    return;
+  }
+
+  var initialVersion = makeLocalVersionSnapshot(1, title, reqText, fields, score, questionsLeft, "Initial brief saved");
   saved.unshift({
     title: title,
     name: (fields.find(function (f) { return f.id === "business" && f.state !== "MISSING"; }) || {}).value || "Untitled brief",
@@ -1147,15 +1271,26 @@ function saveBriefLocal(title, reqText) {
     score: score,
     questionsLeft: questionsLeft,
     fields: JSON.parse(JSON.stringify(fields)),
-    request: reqText
+    request: reqText,
+    versions: [initialVersion]
   });
   localStorage.setItem("briefready-briefs", JSON.stringify(saved));
+  currentLocalIdx = 0;
+  activeChatKey = "local:0";
+  briefVersions = [initialVersion];
+  selectedVersionId = null;
+  renderBriefHistory();
   toast("Brief saved to My Briefs.");
 }
 
 function saveBrief() {
   if (!briefGenerated) { toast("Generate a brief first."); return; }
   if (savingBrief) return;
+  if (currentBriefId != null && !briefDirty) {
+    loadBriefVersions(currentBriefId);
+    toast("Brief saved to My Briefs.");
+    return;
+  }
   savingBrief = true;
   var saveBtn = document.getElementById("save-brief-btn");
   if (saveBtn) {
@@ -1169,16 +1304,25 @@ function saveBrief() {
   var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
   var timerId = controller ? setTimeout(function () { controller.abort(); }, 8000) : null;
 
-  fetch(parseApiBase() + "/api/briefs", {
-    method: "POST",
+  var isExisting = currentBriefId != null;
+  var url = isExisting
+    ? (parseApiBase() + "/api/briefs/" + encodeURIComponent(currentBriefId))
+    : (parseApiBase() + "/api/briefs");
+  var method = isExisting ? "PATCH" : "POST";
+  var payload = isExisting
+    ? { title: title, fields: fields.map(toApiField) }
+    : {
+        title: title,
+        request_text: reqText,
+        fields: fields.map(toApiField),
+        score: score,
+        questions_left: questionsLeft
+      };
+
+  fetch(url, {
+    method: method,
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      title: title,
-      request_text: reqText,
-      fields: fields.map(toApiField),
-      score: score,
-      questions_left: questionsLeft
-    }),
+    body: JSON.stringify(payload),
     signal: controller ? controller.signal : undefined
   })
     .then(function (resp) {
@@ -1193,10 +1337,13 @@ function saveBrief() {
           chatHistoryByBrief[newKey] = chatHistoryByBrief[activeChatKey].slice();
         }
         currentBriefId = savedBrief.id;
+        currentLocalIdx = null;
+        briefDirty = false;
         activeChatKey = newKey;
         if (currentAmbiguityData && currentAmbiguityData.available) {
           currentAmbiguityBriefKey = "id:" + savedBrief.id;
         }
+        loadBriefVersions(currentBriefId);
       }
       toast("Brief saved to My Briefs.");
     })
@@ -1298,7 +1445,12 @@ function executeDeleteSaved(target) {
     .then(function (resp) {
       if (timerId) clearTimeout(timerId);
       if (!resp.ok && resp.status !== 404) throw new Error("Delete failed");
-      if (currentBriefId === target.id) currentBriefId = null;
+      if (currentBriefId === target.id) {
+        currentBriefId = null;
+        briefVersions = [];
+        selectedVersionId = null;
+        renderBriefHistory();
+      }
       renderSaved();
       toast("Brief deleted.");
     })
@@ -1416,6 +1568,9 @@ function openLocalSaved(i) {
   score = b.score;
   questionsLeft = b.questionsLeft;
   currentBriefId = null;
+  currentLocalIdx = i;
+  briefVersions = Array.isArray(b.versions) ? b.versions : [];
+  selectedVersionId = null;
   activeChatKey = "local:" + i;
   if (!chatHistoryByBrief[activeChatKey]) chatHistoryByBrief[activeChatKey] = [];
   currentRequestText = String(b.request || "").replace(/^\u201C|\u201D$/g, "");
@@ -1424,6 +1579,7 @@ function openLocalSaved(i) {
   document.getElementById("static-note").style.display = "none";
   renderBrief();
   renderBriefChat();
+  renderBriefHistory();
   requestAmbiguities();
   showView("brief");
 }
@@ -1445,6 +1601,9 @@ function openSaved(id) {
       score = b.score;
       questionsLeft = b.questions_left;
       currentBriefId = b.id != null ? b.id : id;
+      currentLocalIdx = null;
+      selectedVersionId = null;
+      briefDirty = false;
       activeChatKey = "id:" + currentBriefId;
       if (!chatHistoryByBrief[activeChatKey]) chatHistoryByBrief[activeChatKey] = [];
       currentRequestText = b.request_text || "";
@@ -1454,6 +1613,7 @@ function openSaved(id) {
       dismissBriefBanner();
       renderBrief();
       renderBriefChat();
+      loadBriefVersions(currentBriefId);
       requestAmbiguities();
       showView("brief");
     })
@@ -1779,10 +1939,12 @@ function ensureBackendBriefForChat() {
         chatHistoryByBrief[newKey] = chatHistoryByBrief[activeChatKey].slice();
       }
       currentBriefId = savedBrief.id;
+      currentLocalIdx = null;
       activeChatKey = newKey;
       if (currentAmbiguityData && currentAmbiguityData.available) {
         currentAmbiguityBriefKey = newKey;
       }
+      loadBriefVersions(currentBriefId);
       return currentBriefId;
     })
     .catch(function (err) {
@@ -1827,6 +1989,9 @@ function acceptChatSuggestion(turnIdx, sugIdx) {
     suggestion.status = "accepted";
     renderBrief();
     renderBriefChat();
+    if (currentLocalIdx != null) {
+      appendLocalBriefVersion(currentLocalIdx, "AI suggestion accepted: " + targetField.label);
+    }
     toast("AI suggestion added as Assumed (not confirmed).");
     return;
   }
@@ -1838,7 +2003,10 @@ function acceptChatSuggestion(turnIdx, sugIdx) {
   fetch(parseApiBase() + "/api/briefs/" + encodeURIComponent(currentBriefId), {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ fields: nextFields.map(toApiField) }),
+    body: JSON.stringify({
+      fields: nextFields.map(toApiField),
+      change_note: "AI suggestion accepted: " + targetField.label
+    }),
     signal: controller ? controller.signal : undefined
   })
     .then(function (resp) {
@@ -1853,6 +2021,7 @@ function acceptChatSuggestion(turnIdx, sugIdx) {
       suggestion.status = "accepted";
       renderBrief();
       renderBriefChat();
+      loadBriefVersions(currentBriefId);
       toast("AI suggestion added as Assumed (not confirmed).");
     })
     .catch(function () {
@@ -2541,6 +2710,310 @@ function requestAmbiguities() {
   }
 
   runAttempt(0);
+}
+
+/* ---------- Brief History & Versions (Brief Review) ---------- */
+function setHistoryStatus(message) {
+  var el = document.getElementById("brief-history-status");
+  if (!el) return;
+  if (!message) {
+    el.hidden = true;
+    el.textContent = "";
+    return;
+  }
+  el.textContent = message;
+  el.hidden = false;
+}
+
+function persistBriefFieldChange(changeNote) {
+  if (currentBriefId != null) {
+    briefDirty = true;
+    var briefIdForReq = currentBriefId;
+    var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timerId = controller ? setTimeout(function () { controller.abort(); }, 6000) : null;
+
+    fetch(parseApiBase() + "/api/briefs/" + encodeURIComponent(briefIdForReq), {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fields: fields.map(toApiField),
+        title: briefShortTitle() || undefined,
+        change_note: changeNote || undefined
+      }),
+      signal: controller ? controller.signal : undefined
+    })
+      .then(function (resp) {
+        if (timerId) clearTimeout(timerId);
+        if (!resp.ok) throw new Error("Update failed");
+        return resp.json();
+      })
+      .then(function (updated) {
+        if (currentBriefId !== briefIdForReq) return;
+        briefDirty = false;
+        score = updated.score;
+        questionsLeft = updated.questions_left;
+        updateScore();
+        loadBriefVersions(briefIdForReq);
+      })
+      .catch(function () {
+        if (timerId) clearTimeout(timerId);
+      });
+    return;
+  }
+
+  if (currentLocalIdx != null) {
+    appendLocalBriefVersion(currentLocalIdx, changeNote || "Brief updated");
+  }
+}
+
+function loadBriefVersions(briefId) {
+  if (briefId == null) {
+    briefVersions = [];
+    selectedVersionId = null;
+    renderBriefHistory();
+    return;
+  }
+
+  setHistoryStatus("");
+  var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  var timerId = controller ? setTimeout(function () { controller.abort(); }, 6000) : null;
+
+  fetch(parseApiBase() + "/api/briefs/" + encodeURIComponent(briefId) + "/versions", {
+    signal: controller ? controller.signal : undefined
+  })
+    .then(function (resp) {
+      if (timerId) clearTimeout(timerId);
+      if (!resp.ok) throw new Error("Could not load history");
+      return resp.json();
+    })
+    .then(function (items) {
+      if (currentBriefId !== briefId) return;
+      briefVersions = Array.isArray(items) ? items : [];
+      if (selectedVersionId != null && !briefVersions.some(function (v) { return v.id === selectedVersionId; })) {
+        selectedVersionId = null;
+      }
+      renderBriefHistory();
+    })
+    .catch(function () {
+      if (timerId) clearTimeout(timerId);
+      if (currentBriefId !== briefId) return;
+      setHistoryStatus("Could not load version history from the server.");
+    });
+}
+
+function renderVersionPreview() {
+  var previewEl = document.getElementById("brief-history-preview");
+  if (!previewEl) return;
+  if (selectedVersionId == null) {
+    previewEl.hidden = true;
+    previewEl.innerHTML = "";
+    return;
+  }
+
+  var v = briefVersions.find(function (item) { return item.id === selectedVersionId; });
+  if (!v) {
+    previewEl.hidden = true;
+    previewEl.innerHTML = "";
+    return;
+  }
+
+  var snapFields = Array.isArray(v.fields) ? v.fields.map(normalizeBackendField) : [];
+  var left = typeof v.questions_left === "number"
+    ? v.questions_left
+    : snapFields.filter(function (f) { return f.state === "MISSING"; }).length;
+
+  var html = '<div class="history-preview-head">';
+  html += '<div>';
+  html += '<div class="history-preview-title">Version ' + escapeHtml(v.version_number) + ' — ' + escapeHtml(v.score) + '% complete</div>';
+  html += '<div class="history-preview-meta">' + escapeHtml(v.change_note || "") + ' &middot; ' + escapeHtml(formatSavedDate(v.created_at)) + ' &middot; ' + escapeHtml(left) + ' question' + (left === 1 ? '' : 's') + ' left</div>';
+  html += '</div>';
+  html += '<div class="history-preview-actions">';
+  html += '<button type="button" class="btn" id="history-preview-restore-btn">Restore this version</button>';
+  html += '<button type="button" class="btn ghost" id="history-preview-close-btn">Close preview</button>';
+  html += '</div></div>';
+
+  SECTION_ORDER.forEach(function (section) {
+    var sectionFields = snapFields.filter(function (f) { return f.section === section; });
+    if (!sectionFields.length) return;
+    html += '<div class="section-title">' + escapeHtml(section) + '</div>';
+    sectionFields.forEach(function (f) {
+      html += '<div class="field">';
+      html += '<div class="field-top"><div><div class="field-label">' + escapeHtml(f.label) + '</div>';
+      if (f.state === "MISSING") {
+        html += '<div class="field-value" style="color:#be123c; font-weight:600;">Not stated yet</div>';
+      } else {
+        html += '<div class="field-value">' + escapeHtml(f.value) + '</div>';
+      }
+      html += '</div>' + chip(f.state) + '</div>';
+      if (f.source) html += '<div class="source">Source: <b>' + escapeHtml(f.source) + '</b></div>';
+      if (f.note) html += '<div class="field-note">' + escapeHtml(f.note) + '</div>';
+      if (f.question) html += '<div class="source">Question for the client: <b>' + escapeHtml(f.question) + '</b></div>';
+      html += '</div>';
+    });
+  });
+
+  var missingQuestions = snapFields.filter(function (f) { return f.state === "MISSING" && f.question; });
+  html += '<div class="section-title">Open questions in v' + escapeHtml(v.version_number) + '</div>';
+  if (!missingQuestions.length) {
+    html += '<div class="empty">No open questions in this version.</div>';
+  } else {
+    missingQuestions.forEach(function (f) {
+      html += '<div class="q-item"><div class="q-text">' + escapeHtml(f.question) + '</div></div>';
+    });
+  }
+
+  previewEl.innerHTML = html;
+  previewEl.hidden = false;
+
+  var restoreBtn = document.getElementById("history-preview-restore-btn");
+  if (restoreBtn) {
+    restoreBtn.addEventListener("click", function () { restoreBriefVersion(v); });
+  }
+  var closeBtn = document.getElementById("history-preview-close-btn");
+  if (closeBtn) {
+    closeBtn.addEventListener("click", function () {
+      selectedVersionId = null;
+      renderBriefHistory();
+    });
+  }
+}
+
+function renderBriefHistory() {
+  var listEl = document.getElementById("brief-history-list");
+  if (!listEl) return;
+
+  if (!Array.isArray(briefVersions) || !briefVersions.length) {
+    var msg = (currentBriefId == null && currentLocalIdx == null)
+      ? "No saved versions yet — click Save brief to start version history."
+      : "No saved versions for this brief yet.";
+    listEl.innerHTML = '<div class="empty">' + escapeHtml(msg) + '</div>';
+    renderVersionPreview();
+    return;
+  }
+
+  listEl.innerHTML = "";
+  var container = document.createElement("div");
+  container.className = "history-list";
+
+  briefVersions.forEach(function (v, idx) {
+    var row = document.createElement("div");
+    row.className = "history-item" + (selectedVersionId === v.id ? " active" : "");
+    row.setAttribute("role", "button");
+    row.setAttribute("tabindex", "0");
+    row.setAttribute("data-version-id", String(v.id));
+
+    var main = document.createElement("div");
+    main.className = "history-main";
+
+    var top = document.createElement("div");
+    top.className = "history-top";
+
+    var verPill = document.createElement("span");
+    verPill.className = "history-ver-pill";
+    verPill.textContent = "v" + v.version_number;
+    top.appendChild(verPill);
+
+    if (idx === 0) {
+      var latestPill = document.createElement("span");
+      latestPill.className = "history-latest-pill";
+      latestPill.textContent = "Latest";
+      top.appendChild(latestPill);
+    }
+
+    var scorePill = document.createElement("span");
+    scorePill.className = "history-score-pill";
+    scorePill.textContent = v.score + "%";
+    top.appendChild(scorePill);
+
+    var changeEl = document.createElement("span");
+    changeEl.className = "history-change";
+    changeEl.textContent = v.change_note || "Brief updated";
+    top.appendChild(changeEl);
+
+    var meta = document.createElement("div");
+    meta.className = "history-meta";
+    var left = typeof v.questions_left === "number" ? v.questions_left : 0;
+    meta.textContent = formatSavedDate(v.created_at) + " — " + v.score + "% complete, " + left + " question" + (left === 1 ? "" : "s") + " left";
+
+    main.appendChild(top);
+    main.appendChild(meta);
+
+    var restoreBtn = document.createElement("button");
+    restoreBtn.type = "button";
+    restoreBtn.className = "btn secondary history-restore-btn";
+    restoreBtn.textContent = "Restore";
+    restoreBtn.addEventListener("click", function (event) {
+      event.stopPropagation();
+      restoreBriefVersion(v);
+    });
+
+    function toggleSelect() {
+      selectedVersionId = (selectedVersionId === v.id) ? null : v.id;
+      renderBriefHistory();
+    }
+
+    row.addEventListener("click", toggleSelect);
+    row.addEventListener("keydown", function (event) {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        toggleSelect();
+      }
+    });
+
+    row.appendChild(main);
+    row.appendChild(restoreBtn);
+    container.appendChild(row);
+  });
+
+  listEl.appendChild(container);
+  renderVersionPreview();
+}
+
+function restoreBriefVersion(v) {
+  if (!v) return;
+
+  if (currentBriefId != null) {
+    var briefIdForReq = currentBriefId;
+    setHistoryStatus("");
+    var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timerId = controller ? setTimeout(function () { controller.abort(); }, 8000) : null;
+
+    fetch(parseApiBase() + "/api/briefs/" + encodeURIComponent(briefIdForReq) + "/versions/" + encodeURIComponent(v.id) + "/restore", {
+      method: "POST",
+      signal: controller ? controller.signal : undefined
+    })
+      .then(function (resp) {
+        if (timerId) clearTimeout(timerId);
+        if (!resp.ok) throw new Error("Restore failed");
+        return resp.json();
+      })
+      .then(function (updated) {
+        if (currentBriefId !== briefIdForReq) return;
+        fields = (updated.fields || []).map(normalizeBackendField);
+        score = updated.score;
+        questionsLeft = updated.questions_left;
+        selectedVersionId = null;
+        renderBrief();
+        loadBriefVersions(briefIdForReq);
+        toast("Restored v" + v.version_number + " as a new version.");
+      })
+      .catch(function () {
+        if (timerId) clearTimeout(timerId);
+        setHistoryStatus("Could not restore that version right now.");
+      });
+    return;
+  }
+
+  if (currentLocalIdx != null) {
+    fields = JSON.parse(JSON.stringify(v.fields || []));
+    var localCalc = computeInitialScore(fields);
+    score = localCalc.score;
+    questionsLeft = localCalc.questionsLeft;
+    selectedVersionId = null;
+    renderBrief();
+    appendLocalBriefVersion(currentLocalIdx, "Restored from v" + v.version_number);
+    toast("Restored v" + v.version_number + " as a new version.");
+  }
 }
 </script>
 </body>

@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.config import Settings, get_settings
 from app.database import Base, get_db
 from app.main import app
+from app.models.brief import BriefVersion
 
 
 @pytest.fixture()
@@ -32,7 +33,9 @@ def db_client(tmp_path) -> Generator[TestClient, None, None]:
 
     app.dependency_overrides[get_db] = override_get_db
     try:
-        yield TestClient(app)
+        client = TestClient(app)
+        client.session_local = TestSessionLocal  # type: ignore[attr-defined]
+        yield client
     finally:
         app.dependency_overrides.clear()
         test_engine.dispose()
@@ -363,3 +366,129 @@ def test_delete_nonexistent_brief_returns_404(db_client: TestClient) -> None:
     payload = resp.json()
     assert payload["error"]["code"] == "brief_not_found"
     assert payload["error"]["message"] == "Brief not found."
+
+
+def test_saving_brief_creates_version_1_and_viewing_does_not_add_version(db_client: TestClient) -> None:
+    """POST /briefs creates v1 at computed score, and GET /briefs/{id} + GET /versions do not add versions."""
+    created = db_client.post("/api/briefs", json=_sample_boutique_payload()).json()
+    brief_id = created["id"]
+
+    # Re-open / view brief multiple times
+    assert db_client.get(f"/api/briefs/{brief_id}").status_code == 200
+    assert db_client.get(f"/api/briefs/{brief_id}").status_code == 200
+
+    versions_resp = db_client.get(f"/api/briefs/{brief_id}/versions")
+    assert versions_resp.status_code == 200
+    versions = versions_resp.json()
+    assert len(versions) == 1
+    assert versions[0]["version_number"] == 1
+    assert versions[0]["score"] == 62
+    assert versions[0]["questions_left"] == 5
+    assert versions[0]["change_note"] == "Initial brief saved"
+    assert len(versions[0]["fields"]) == len(_sample_boutique_payload()["fields"])
+
+
+def test_answers_edit_and_ai_accept_create_ordered_versions_and_restore_appends_new_version(
+    db_client: TestClient,
+) -> None:
+    """Client answers, field edits, and AI accepts record versions newest-first; restore appends a new version."""
+    created = db_client.post("/api/briefs", json=_sample_boutique_payload()).json()
+    brief_id = created["id"]
+
+    # v2: client answers a question (62 -> 69)
+    ans_resp = db_client.post(
+        f"/api/briefs/{brief_id}/answers",
+        json={"answers": [{"field_id": "pages", "answer": "Home, About, Booking, Contact"}]},
+    )
+    assert ans_resp.status_code == 200
+    assert ans_resp.json()["score"] == 69
+
+    # v3: AI chat suggestion accepted on a MISSING field (69 -> 73)
+    fields_v3 = []
+    for field in ans_resp.json()["fields"]:
+        copy = dict(field)
+        if copy["id"] == "budget":
+            copy["value"] = "₹40,000 – ₹60,000"
+            copy["state"] = "ASSUMED"
+            copy["source"] = "AI suggestion"
+            copy["question"] = None
+            copy["note"] = "AI-suggested — not confirmed."
+        fields_v3.append(copy)
+    ai_resp = db_client.patch(
+        f"/api/briefs/{brief_id}",
+        json={"fields": fields_v3, "change_note": "AI suggestion accepted: Budget"},
+    )
+    assert ai_resp.status_code == 200
+    assert ai_resp.json()["score"] == 73
+
+    # v4: freelancer edits Budget value
+    fields_v4 = [dict(f) for f in ai_resp.json()["fields"]]
+    for f in fields_v4:
+        if f["id"] == "budget":
+            f["value"] = "₹50,000 – ₹75,000"
+    edit_resp = db_client.patch(
+        f"/api/briefs/{brief_id}",
+        json={"fields": fields_v4, "change_note": "Field edited: Budget"},
+    )
+    assert edit_resp.status_code == 200
+    assert edit_resp.json()["score"] == 73
+
+    versions = db_client.get(f"/api/briefs/{brief_id}/versions").json()
+    assert [v["version_number"] for v in versions] == [4, 3, 2, 1]
+    assert [v["score"] for v in versions] == [73, 73, 69, 62]
+    assert [v["change_note"] for v in versions] == [
+        "Field edited: Budget",
+        "AI suggestion accepted: Budget",
+        "Client answered: Pages needed",
+        "Initial brief saved",
+    ]
+
+    # Restore v1 (62%) -> creates v5 without removing v1..v4
+    v1 = next(v for v in versions if v["version_number"] == 1)
+    restore_resp = db_client.post(f"/api/briefs/{brief_id}/versions/{v1['id']}/restore")
+    assert restore_resp.status_code == 200
+    restored_brief = restore_resp.json()
+    assert restored_brief["score"] == 62
+    assert restored_brief["questions_left"] == 5
+    assert next(f for f in restored_brief["fields"] if f["id"] == "pages")["state"] == "MISSING"
+    assert next(f for f in restored_brief["fields"] if f["id"] == "budget")["state"] == "MISSING"
+
+    versions_after_restore = db_client.get(f"/api/briefs/{brief_id}/versions").json()
+    assert [v["version_number"] for v in versions_after_restore] == [5, 4, 3, 2, 1]
+    assert versions_after_restore[0]["score"] == 62
+    assert versions_after_restore[0]["change_note"] == "Restored from v1"
+
+
+def test_deleting_brief_deletes_all_its_versions(db_client: TestClient) -> None:
+    """DELETE /briefs/{id} removes all associated BriefVersion rows from SQLite."""
+    b1 = db_client.post("/api/briefs", json=_sample_boutique_payload()).json()
+    b2 = db_client.post("/api/briefs", json=_sample_boutique_payload()).json()
+
+    db_client.post(
+        f"/api/briefs/{b1['id']}/answers",
+        json={"answers": [{"field_id": "customers", "answer": "Local shoppers"}]},
+    )
+
+    assert len(db_client.get(f"/api/briefs/{b1['id']}/versions").json()) == 2
+    assert len(db_client.get(f"/api/briefs/{b2['id']}/versions").json()) == 1
+
+    del_resp = db_client.delete(f"/api/briefs/{b1['id']}")
+    assert del_resp.status_code == 200
+    assert db_client.get(f"/api/briefs/{b1['id']}/versions").status_code == 404
+
+    with db_client.session_local() as session:  # type: ignore[attr-defined]
+        remaining_b1_versions = session.query(BriefVersion).filter(BriefVersion.brief_id == b1["id"]).all()
+        remaining_b2_versions = session.query(BriefVersion).filter(BriefVersion.brief_id == b2["id"]).all()
+        assert remaining_b1_versions == []
+        assert len(remaining_b2_versions) == 1
+
+
+def test_versions_endpoints_return_404_for_missing_brief_or_version(db_client: TestClient) -> None:
+    """GET /versions and POST /restore return structured 404 errors for unknown ids."""
+    created = db_client.post("/api/briefs", json=_sample_boutique_payload()).json()
+    brief_id = created["id"]
+
+    assert db_client.get("/api/briefs/999999/versions").status_code == 404
+    missing_ver = db_client.post(f"/api/briefs/{brief_id}/versions/999999/restore")
+    assert missing_ver.status_code == 404
+    assert missing_ver.json()["error"]["code"] == "brief_version_not_found"
