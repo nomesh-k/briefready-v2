@@ -1,5 +1,7 @@
 """CRUD and client-link endpoints for persisted briefs in SQLite."""
 
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -20,6 +22,9 @@ from app.schemas.brief import (
     BriefVersionDetail,
     ClientAnswersRequest,
     OpenQuestion,
+    ScopeBaselineRequest,
+    ScopeCreepRequest,
+    ScopeCreepResponse,
     derive_brief_title,
 )
 from app.schemas.estimate import EstimateResponse
@@ -29,6 +34,7 @@ from app.services.gemini_ambiguity import simulate_ambiguities
 from app.services.gemini_chat import chat_about_brief
 from app.services.gemini_parser import compute_score
 from app.services.pdf_exporter import build_brief_pdf, build_pdf_filename
+from app.services.scope_creep import detect_scope_creep
 from app.utils.exceptions import AppException
 
 router = APIRouter(tags=["briefs"])
@@ -117,12 +123,35 @@ def _infer_change_note(
 def create_brief(payload: BriefCreate, db: Session = Depends(get_db)) -> Brief:
     """Persist a structured brief in SQLite, record version 1, and return it."""
     resolved_title = payload.title.strip() if payload.title and payload.title.strip() else derive_brief_title(payload.fields)
+    baseline_fields_data = None
+    baseline_h_min = None
+    baseline_h_max = None
+    baseline_rate = None
+    baseline_set_at = None
+    if payload.baseline is not None and payload.baseline.fields:
+        base_est = estimate_from_fields(
+            fields=payload.baseline.fields,
+            hourly_rate=payload.baseline.hourly_rate,
+            title=resolved_title,
+        )
+        if base_est.can_estimate and base_est.hours_min is not None and base_est.hours_max is not None:
+            baseline_fields_data = [field.model_dump() for field in payload.baseline.fields]
+            baseline_h_min = base_est.hours_min
+            baseline_h_max = base_est.hours_max
+            baseline_rate = payload.baseline.hourly_rate
+            baseline_set_at = payload.baseline.set_at or datetime.now(timezone.utc)
+
     brief = Brief(
         title=resolved_title,
         request_text=payload.request_text,
         fields=[field.model_dump() for field in payload.fields],
         score=payload.score,
         questions_left=payload.questions_left,
+        baseline_fields=baseline_fields_data,
+        baseline_hours_min=baseline_h_min,
+        baseline_hours_max=baseline_h_max,
+        baseline_hourly_rate=baseline_rate,
+        baseline_set_at=baseline_set_at,
     )
     db.add(brief)
     db.flush()
@@ -152,6 +181,105 @@ def list_briefs(db: Session = Depends(get_db)) -> list[Brief]:
 def get_brief(brief_id: int, db: Session = Depends(get_db)) -> Brief:
     """Return a single saved brief including its full fields list."""
     return _get_brief_or_404(brief_id, db)
+
+
+@router.post(
+    "/scope-creep",
+    response_model=ScopeCreepResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Detect scope creep between baseline fields and current fields",
+)
+def check_scope_creep_stateless(payload: ScopeCreepRequest) -> ScopeCreepResponse:
+    """Compare current brief fields against a draft/offline baseline deterministically."""
+    return detect_scope_creep(
+        baseline_fields=payload.baseline_fields,
+        current_fields=payload.current_fields,
+        hourly_rate=payload.hourly_rate,
+        title=payload.title,
+        baseline_set_at=payload.baseline_set_at,
+    )
+
+
+@router.get(
+    "/briefs/{brief_id}/scope-creep",
+    response_model=ScopeCreepResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Check scope creep for a saved brief against its stored baseline",
+)
+def get_brief_scope_creep(
+    brief_id: int,
+    hourly_rate: int = Query(default=1000, ge=1, le=1_000_000),
+    db: Session = Depends(get_db),
+) -> ScopeCreepResponse:
+    """Compare a saved brief's current fields against its persisted scope baseline."""
+    brief = _get_brief_or_404(brief_id, db)
+    current_fields = [ParsedField.model_validate(item) for item in brief.fields]
+    baseline_fields = (
+        [ParsedField.model_validate(item) for item in brief.baseline_fields]
+        if brief.baseline_fields
+        else None
+    )
+    return detect_scope_creep(
+        baseline_fields=baseline_fields,
+        current_fields=current_fields,
+        hourly_rate=hourly_rate,
+        title=brief.title,
+        baseline_set_at=brief.baseline_set_at,
+    )
+
+
+@router.post(
+    "/briefs/{brief_id}/baseline",
+    response_model=ScopeCreepResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Set or reset the scope baseline for a saved brief",
+)
+def set_or_reset_brief_baseline(
+    brief_id: int,
+    payload: ScopeBaselineRequest,
+    db: Session = Depends(get_db),
+) -> ScopeCreepResponse:
+    """Set the initial baseline (if unset) or explicitly reset it to the current brief state."""
+    brief = _get_brief_or_404(brief_id, db)
+    current_fields = [ParsedField.model_validate(item) for item in brief.fields]
+
+    if payload.reset or not brief.baseline_fields:
+        est = estimate_from_fields(
+            fields=current_fields,
+            hourly_rate=payload.hourly_rate,
+            title=brief.title,
+        )
+        if not est.can_estimate or est.hours_min is None or est.hours_max is None:
+            if payload.reset:
+                raise AppException(
+                    message=est.unavailable_reason or "Generate an estimate first to set the scope baseline.",
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    code="baseline_requires_estimate",
+                )
+            return detect_scope_creep(
+                baseline_fields=None,
+                current_fields=current_fields,
+                hourly_rate=payload.hourly_rate,
+                title=brief.title,
+            )
+
+        brief.baseline_fields = [field.model_dump() for field in current_fields]
+        brief.baseline_hours_min = est.hours_min
+        brief.baseline_hours_max = est.hours_max
+        brief.baseline_hourly_rate = payload.hourly_rate
+        brief.baseline_set_at = datetime.now(timezone.utc)
+        db.add(brief)
+        db.commit()
+        db.refresh(brief)
+
+    baseline_fields = [ParsedField.model_validate(item) for item in (brief.baseline_fields or [])]
+    return detect_scope_creep(
+        baseline_fields=baseline_fields,
+        current_fields=current_fields,
+        hourly_rate=payload.hourly_rate,
+        title=brief.title,
+        baseline_set_at=brief.baseline_set_at,
+    )
 
 
 @router.get(

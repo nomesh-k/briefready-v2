@@ -45,3 +45,27 @@ def check_database_connection(db: Session) -> bool:
     """Verify database connectivity by executing a lightweight SELECT 1 query."""
     db.execute(text("SELECT 1"))
     return True
+
+
+def ensure_schema_migrations(target_engine: Engine) -> None:
+    """Idempotently add newer nullable columns to existing SQLite tables."""
+    with target_engine.begin() as conn:
+        table_exists = conn.execute(
+            text("SELECT name FROM sqlite_master WHERE type='table' AND name='briefs'")
+        ).fetchone()
+        if not table_exists:
+            return
+        cols = {
+            row[1]
+            for row in conn.execute(text("PRAGMA table_info(briefs)")).fetchall()
+        }
+        migrations = {
+            "baseline_fields": "ALTER TABLE briefs ADD COLUMN baseline_fields JSON",
+            "baseline_hours_min": "ALTER TABLE briefs ADD COLUMN baseline_hours_min INTEGER",
+            "baseline_hours_max": "ALTER TABLE briefs ADD COLUMN baseline_hours_max INTEGER",
+            "baseline_hourly_rate": "ALTER TABLE briefs ADD COLUMN baseline_hourly_rate INTEGER",
+            "baseline_set_at": "ALTER TABLE briefs ADD COLUMN baseline_set_at DATETIME",
+        }
+        for col_name, ddl in migrations.items():
+            if col_name not in cols:
+                conn.execute(text(ddl))

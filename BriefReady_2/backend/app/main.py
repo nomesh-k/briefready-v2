@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import app.models  # noqa: F401
 from app.api.router import api_router
 from app.config import get_settings
-from app.database import Base, engine
+from app.database import Base, engine, ensure_schema_migrations
 from app.utils.exceptions import register_exception_handlers
 from app.utils.logging import configure_logging
 
@@ -26,6 +26,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         settings.app_env,
     )
     Base.metadata.create_all(bind=engine)
+    ensure_schema_migrations(engine)
     yield
     logger.info("Shutting down %s", settings.app_name)
 

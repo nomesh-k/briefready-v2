@@ -21,6 +21,16 @@ def derive_brief_title(fields: list[ParsedField]) -> str:
     return " ".join(parts) if parts else "Untitled brief"
 
 
+class BriefBaselineInput(BaseModel):
+    """Optional baseline snapshot passed when saving a draft brief that already ran an estimate."""
+
+    fields: list[ParsedField]
+    hours_min: int | None = Field(default=None, ge=0)
+    hours_max: int | None = Field(default=None, ge=0)
+    hourly_rate: int = Field(default=1000, ge=1, le=1_000_000)
+    set_at: datetime | None = Field(default=None)
+
+
 class BriefCreate(BaseModel):
     """Payload accepted by POST /api/briefs."""
 
@@ -29,6 +39,7 @@ class BriefCreate(BaseModel):
     score: int = Field(..., ge=0, le=100)
     questions_left: int = Field(..., ge=0)
     title: str | None = Field(default=None)
+    baseline: BriefBaselineInput | None = Field(default=None)
 
     @field_validator("request_text")
     @classmethod
@@ -62,6 +73,11 @@ class BriefDetail(BaseModel):
     fields: list[ParsedField]
     score: int
     questions_left: int
+    baseline_fields: list[ParsedField] | None = None
+    baseline_hours_min: int | None = None
+    baseline_hours_max: int | None = None
+    baseline_hourly_rate: int | None = None
+    baseline_set_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -175,3 +191,58 @@ class BriefPdfRequest(BaseModel):
     request_text: str = Field(default="")
     fields: list[ParsedField]
     hourly_rate: int = Field(default=1000, ge=1, le=1_000_000)
+
+
+class ScopeBaselineRequest(BaseModel):
+    """Payload accepted by POST /api/briefs/{id}/baseline."""
+
+    reset: bool = Field(default=False)
+    hourly_rate: int = Field(default=1000, ge=1, le=1_000_000)
+
+
+class ScopeCreepRequest(BaseModel):
+    """Payload accepted by POST /api/scope-creep for draft or offline comparison."""
+
+    baseline_fields: list[ParsedField] | None = Field(default=None)
+    current_fields: list[ParsedField]
+    hourly_rate: int = Field(default=1000, ge=1, le=1_000_000)
+    title: str | None = Field(default=None)
+    baseline_set_at: datetime | None = Field(default=None)
+
+
+class ScopeCreepItem(BaseModel):
+    """Single detected scope creep change with deterministic hours and cost delta."""
+
+    field_id: str
+    field_label: str
+    change_type: Literal["changed", "confirmed_new", "added", "estimate_increase"]
+    summary: str
+    old_value: str | None = None
+    new_value: str | None = None
+    extra_hours_min: int
+    extra_hours_max: int
+    extra_cost_min: int
+    extra_cost_max: int
+
+
+class ScopeCreepResponse(BaseModel):
+    """Scope Creep Detector summary and flagged items comparing current brief to baseline."""
+
+    has_baseline: bool
+    status_label: str
+    has_scope_creep: bool = False
+    hourly_rate: int = 1000
+    baseline_hours_min: int | None = None
+    baseline_hours_max: int | None = None
+    baseline_cost_min: int | None = None
+    baseline_cost_max: int | None = None
+    baseline_set_at: datetime | None = None
+    current_hours_min: int | None = None
+    current_hours_max: int | None = None
+    current_cost_min: int | None = None
+    current_cost_max: int | None = None
+    extra_hours_min: int = 0
+    extra_hours_max: int = 0
+    extra_cost_min: int = 0
+    extra_cost_max: int = 0
+    items: list[ScopeCreepItem] = Field(default_factory=list)

@@ -212,6 +212,21 @@
   .history-preview-actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .history-preview-actions .btn { padding: 7px 13px; font-size: 13px; }
 
+  /* ---------- Scope Creep Detector (Brief Review) ---------- */
+  .scope-status { border-radius: 10px; padding: 12px 14px; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .scope-status.ok { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+  .scope-status.warn { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+  .scope-moved-note { font-size: 13px; font-weight: 600; color: #4338ca; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 8px; padding: 8px 12px; margin-bottom: 14px; }
+  .scope-compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .scope-list { display: flex; flex-direction: column; gap: 10px; }
+  .scope-item { border: 1px solid #e5e7eb; border-left: 3px solid #d97706; border-radius: 10px; padding: 12px 14px; background: #fff; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .scope-item-main { flex: 1; min-width: 220px; }
+  .scope-item-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+  .scope-item-field { font-size: 14px; font-weight: 700; color: #111827; }
+  .scope-item-tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: #fef3c7; color: #b45309; }
+  .scope-item-change { font-size: 13px; color: #374151; }
+  .scope-item-delta { font-size: 13px; font-weight: 700; color: #92400e; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 5px 10px; white-space: nowrap; }
+
   @media (max-width: 860px) {
     .chat-compose { flex-direction: column; align-items: stretch; }
   }
@@ -330,6 +345,21 @@
             <div id="estimate-status" class="est-alert" role="status" aria-live="polite" hidden></div>
             <div id="estimate-body">
               <div class="empty">Calculating estimate…</div>
+            </div>
+          </div>
+
+          <div class="card" id="scope-creep-card">
+            <div class="est-header" style="margin-bottom:14px">
+              <div>
+                <div class="section-title" style="margin:0">Scope Creep Detector</div>
+                <h2 class="est-title">Scope Baseline Check</h2>
+                <p class="est-sub">Compares confirmed scope against the first estimate baseline at your current hourly rate.</p>
+              </div>
+              <button type="button" class="btn secondary" id="scope-reset-btn" onclick="resetScopeBaseline()" disabled>Reset baseline</button>
+            </div>
+            <div id="scope-moved-note" class="scope-moved-note" role="status" aria-live="polite" hidden></div>
+            <div id="scope-creep-body">
+              <div class="est-alert info">Generate an estimate first to set the scope baseline</div>
             </div>
           </div>
 
@@ -459,6 +489,10 @@ var estimateRequestSeq = 0;
 var estimateAbortController = null;
 var estimateRateTimer = null;
 var lastValidHourlyRate = 1000;
+var currentBaseline = null;
+var baselineMovedNote = "";
+var scopeCreepRequestSeq = 0;
+var scopeCreepAbortController = null;
 var currentAmbiguityData = null;
 var currentAmbiguityBriefKey = null;
 var ambiguityRequestSeq = 0;
@@ -887,6 +921,8 @@ function finishGenerateBrief(parsedFields, parsedScore, parsedQuestionsLeft) {
   briefVersions = [];
   selectedVersionId = null;
   briefDirty = false;
+  currentBaseline = null;
+  baselineMovedNote = "";
   dismissBriefBanner();
   activeChatKey = "draft";
   chatHistoryByBrief[activeChatKey] = [];
@@ -1568,10 +1604,33 @@ function appendLocalBriefVersion(localIdx, changeNote) {
   item.request = reqText;
   item.date = new Date().toLocaleString("en-IN");
   item.versions = versions;
+  if (currentBaseline) item.baseline = JSON.parse(JSON.stringify(currentBaseline));
   saved[localIdx] = item;
   localStorage.setItem("briefready-briefs", JSON.stringify(saved));
   briefVersions = versions;
   renderBriefHistory();
+}
+
+function toApiBaseline(b) {
+  if (!b || !Array.isArray(b.fields) || !b.fields.length) return null;
+  return {
+    fields: b.fields.map(toApiField),
+    hours_min: b.hours_min != null ? b.hours_min : null,
+    hours_max: b.hours_max != null ? b.hours_max : null,
+    hourly_rate: b.hourly_rate || getHourlyRate(),
+    set_at: b.set_at || null
+  };
+}
+
+function hydrateBaselineFromBackend(b) {
+  if (!b || !Array.isArray(b.baseline_fields) || !b.baseline_fields.length) return null;
+  return {
+    fields: b.baseline_fields.map(normalizeBackendField),
+    hours_min: b.baseline_hours_min,
+    hours_max: b.baseline_hours_max,
+    hourly_rate: b.baseline_hourly_rate || 1000,
+    set_at: b.baseline_set_at || null
+  };
 }
 
 function saveBriefLocal(title, reqText) {
@@ -1584,6 +1643,11 @@ function saveBriefLocal(title, reqText) {
     if (changed) {
       appendLocalBriefVersion(currentLocalIdx, existingVersions.length ? "Brief updated" : "Initial brief saved");
     } else {
+      if (currentBaseline) {
+        existing.baseline = JSON.parse(JSON.stringify(currentBaseline));
+        saved[currentLocalIdx] = existing;
+        localStorage.setItem("briefready-briefs", JSON.stringify(saved));
+      }
       briefVersions = existingVersions;
       renderBriefHistory();
     }
@@ -1601,7 +1665,8 @@ function saveBriefLocal(title, reqText) {
     questionsLeft: questionsLeft,
     fields: JSON.parse(JSON.stringify(fields)),
     request: reqText,
-    versions: [initialVersion]
+    versions: [initialVersion],
+    baseline: currentBaseline ? JSON.parse(JSON.stringify(currentBaseline)) : null
   });
   localStorage.setItem("briefready-briefs", JSON.stringify(saved));
   currentLocalIdx = 0;
@@ -1645,7 +1710,8 @@ function saveBrief() {
         request_text: reqText,
         fields: fields.map(toApiField),
         score: score,
-        questions_left: questionsLeft
+        questions_left: questionsLeft,
+        baseline: toApiBaseline(currentBaseline)
       };
 
   fetch(url, {
@@ -1669,6 +1735,8 @@ function saveBrief() {
         currentLocalIdx = null;
         briefDirty = false;
         activeChatKey = newKey;
+        var savedBaseline = hydrateBaselineFromBackend(savedBrief);
+        if (savedBaseline) currentBaseline = savedBaseline;
         if (currentAmbiguityData && currentAmbiguityData.available) {
           currentAmbiguityBriefKey = "id:" + savedBrief.id;
         }
@@ -1900,6 +1968,8 @@ function openLocalSaved(i) {
   currentLocalIdx = i;
   briefVersions = Array.isArray(b.versions) ? b.versions : [];
   selectedVersionId = null;
+  currentBaseline = b.baseline ? JSON.parse(JSON.stringify(b.baseline)) : null;
+  baselineMovedNote = "";
   activeChatKey = "local:" + i;
   if (!chatHistoryByBrief[activeChatKey]) chatHistoryByBrief[activeChatKey] = [];
   currentRequestText = String(b.request || "").replace(/^\u201C|\u201D$/g, "");
@@ -1933,6 +2003,8 @@ function openSaved(id) {
       currentLocalIdx = null;
       selectedVersionId = null;
       briefDirty = false;
+      currentBaseline = hydrateBaselineFromBackend(b);
+      baselineMovedNote = "";
       activeChatKey = "id:" + currentBriefId;
       if (!chatHistoryByBrief[activeChatKey]) chatHistoryByBrief[activeChatKey] = [];
       currentRequestText = b.request_text || "";
@@ -2252,7 +2324,8 @@ function ensureBackendBriefForChat() {
       request_text: reqText,
       fields: fields.map(toApiField),
       score: score,
-      questions_left: questionsLeft
+      questions_left: questionsLeft,
+      baseline: toApiBaseline(currentBaseline)
     }),
     signal: controller ? controller.signal : undefined
   })
@@ -2270,6 +2343,8 @@ function ensureBackendBriefForChat() {
       currentBriefId = savedBrief.id;
       currentLocalIdx = null;
       activeChatKey = newKey;
+      var savedBaseline = hydrateBaselineFromBackend(savedBrief);
+      if (savedBaseline) currentBaseline = savedBaseline;
       if (currentAmbiguityData && currentAmbiguityData.available) {
         currentAmbiguityBriefKey = newKey;
       }
@@ -2771,6 +2846,7 @@ function requestEstimate() {
       estimateAbortController = null;
       currentEstimate = data;
       renderEstimate(data);
+      handleEstimateForScopeBaseline(data);
     })
     .catch(function (err) {
       if (timerId) clearTimeout(timerId);
@@ -2779,7 +2855,323 @@ function requestEstimate() {
       estimateAbortController = null;
       currentEstimate = null;
       renderEstimateUnavailable("Estimate unavailable — backend is down", false);
+      if (!currentBaseline) {
+        renderScopeCreep({ has_baseline: false, status_label: "Generate an estimate first to set the scope baseline" });
+      }
     });
+}
+
+/* ---------- Scope Creep Detector (Brief Review) ---------- */
+function formatHoursRangeText(hMin, hMax, withPlus) {
+  var prefix = withPlus ? "+" : "";
+  if (hMin === hMax) return prefix + hMin + " hours";
+  return prefix + hMin + "\u2013" + hMax + " hours";
+}
+
+function formatCostRangeText(cMin, cMax, withPlus) {
+  var prefix = withPlus ? "+" : "";
+  if (cMin === cMax) return prefix + formatInr(cMin);
+  return prefix + formatInr(cMin) + "\u2013" + formatInr(cMax);
+}
+
+function scopeChangeTypeLabel(changeType) {
+  if (changeType === "confirmed_new") return "New confirmed work";
+  if (changeType === "added") return "Added field";
+  if (changeType === "changed") return "Confirmed value changed";
+  return "Estimate increase";
+}
+
+function renderScopeCreep(data) {
+  var bodyEl = document.getElementById("scope-creep-body");
+  var resetBtn = document.getElementById("scope-reset-btn");
+  var movedEl = document.getElementById("scope-moved-note");
+  if (!bodyEl) return;
+
+  if (movedEl) {
+    if (baselineMovedNote) {
+      movedEl.textContent = baselineMovedNote;
+      movedEl.hidden = false;
+    } else {
+      movedEl.textContent = "";
+      movedEl.hidden = true;
+    }
+  }
+
+  if (!data || !data.has_baseline) {
+    if (resetBtn) resetBtn.disabled = !(currentEstimate && currentEstimate.can_estimate);
+    var msg = (data && data.status_label) ? data.status_label : "Generate an estimate first to set the scope baseline";
+    bodyEl.innerHTML = '<div class="est-alert info">' + escapeHtml(msg) + '</div>';
+    return;
+  }
+
+  if (resetBtn) resetBtn.disabled = !(currentEstimate && currentEstimate.can_estimate);
+
+  var rate = data.hourly_rate || getHourlyRate();
+  var baseHoursTxt = formatHoursRangeText(data.baseline_hours_min || 0, data.baseline_hours_max || 0, false);
+  var baseCostTxt = formatCostRangeText(data.baseline_cost_min || 0, data.baseline_cost_max || 0, false);
+  var currHoursTxt = formatHoursRangeText(data.current_hours_min || 0, data.current_hours_max || 0, false);
+  var currCostTxt = formatCostRangeText(data.current_cost_min || 0, data.current_cost_max || 0, false);
+  var setAtTxt = data.baseline_set_at ? ("Baseline set " + formatSavedDate(data.baseline_set_at)) : "Baseline active";
+
+  var html = "";
+  html += '<div class="scope-status ' + (data.has_scope_creep ? "warn" : "ok") + '" id="scope-creep-status">';
+  html += '<span>' + escapeHtml(data.status_label || "No scope creep") + '</span>';
+  html += '<span style="font-size:12px; font-weight:600; opacity:0.9;">' + escapeHtml(setAtTxt) + '</span>';
+  html += '</div>';
+
+  html += '<div class="scope-compare">';
+  html += '<div class="est-metric"><div class="est-metric-label">Baseline estimate</div><div class="est-metric-val" id="scope-base-hours">' + escapeHtml(baseHoursTxt) + '</div><div class="est-metric-sub" id="scope-base-cost">' + escapeHtml(baseCostTxt) + ' (at ' + escapeHtml(formatInr(rate)) + '/hr)</div></div>';
+  html += '<div class="est-metric"><div class="est-metric-label">Current estimate</div><div class="est-metric-val" id="scope-curr-hours">' + escapeHtml(currHoursTxt) + '</div><div class="est-metric-sub" id="scope-curr-cost">' + escapeHtml(currCostTxt) + ' (at ' + escapeHtml(formatInr(rate)) + '/hr)</div></div>';
+  html += '</div>';
+
+  var items = Array.isArray(data.items) ? data.items : [];
+  if (items.length) {
+    html += '<div class="scope-list">';
+    items.forEach(function (item) {
+      var deltaHours = formatHoursRangeText(item.extra_hours_min || 0, item.extra_hours_max || 0, true);
+      var deltaCost = formatCostRangeText(item.extra_cost_min || 0, item.extra_cost_max || 0, true);
+      html += '<div class="scope-item">';
+      html += '<div class="scope-item-main">';
+      html += '<div class="scope-item-top"><span class="scope-item-field">' + escapeHtml(item.field_label || item.field_id) + '</span><span class="scope-item-tag">' + escapeHtml(scopeChangeTypeLabel(item.change_type)) + '</span></div>';
+      html += '<div class="scope-item-change">' + escapeHtml(item.summary || "") + '</div>';
+      html += '</div>';
+      html += '<div class="scope-item-delta">' + escapeHtml(deltaHours + ", " + deltaCost) + '</div>';
+      html += '</div>';
+    });
+    html += '</div>';
+  }
+
+  bodyEl.innerHTML = html;
+}
+
+function computeLocalScopeCreep(baselineObj, currFields, rate) {
+  if (!baselineObj || !Array.isArray(baselineObj.fields) || !baselineObj.fields.length) {
+    return { has_baseline: false, status_label: "Generate an estimate first to set the scope baseline", hourly_rate: rate };
+  }
+  var baseHMin = baselineObj.hours_min || 0;
+  var baseHMax = baselineObj.hours_max || 0;
+  var currHMin = (currentEstimate && currentEstimate.can_estimate && currentEstimate.hours_min != null) ? currentEstimate.hours_min : baseHMin;
+  var currHMax = (currentEstimate && currentEstimate.can_estimate && currentEstimate.hours_max != null) ? currentEstimate.hours_max : baseHMax;
+  var extraMin = Math.max(0, currHMin - baseHMin);
+  var extraMax = Math.max(0, currHMax - baseHMax);
+  var baseById = {};
+  baselineObj.fields.forEach(function (f) { baseById[f.id] = f; });
+  var items = [];
+  if (extraMin > 0 || extraMax > 0) {
+    currFields.forEach(function (cf) {
+      if (cf.state !== "CONFIRMED" || !String(cf.value || "").trim()) return;
+      var bf = baseById[cf.id];
+      if (!bf) {
+        items.push({ field_id: cf.id, field_label: cf.label, change_type: "added", summary: "Added field: " + cf.value, extra_hours_min: extraMin, extra_hours_max: extraMax, extra_cost_min: extraMin * rate, extra_cost_max: extraMax * rate });
+      } else if (bf.state === "MISSING") {
+        items.push({ field_id: cf.id, field_label: cf.label, change_type: "confirmed_new", summary: "Missing \u2192 Confirmed: " + cf.value, extra_hours_min: extraMin, extra_hours_max: extraMax, extra_cost_min: extraMin * rate, extra_cost_max: extraMax * rate });
+      } else if (bf.state === "CONFIRMED" && String(bf.value || "").trim() !== String(cf.value || "").trim()) {
+        items.push({ field_id: cf.id, field_label: cf.label, change_type: "changed", summary: bf.value + " \u2192 " + cf.value, extra_hours_min: extraMin, extra_hours_max: extraMax, extra_cost_min: extraMin * rate, extra_cost_max: extraMax * rate });
+      }
+    });
+  }
+  var hasCreep = extraMin > 0 || extraMax > 0;
+  return {
+    has_baseline: true,
+    status_label: hasCreep ? ("Scope creep detected: " + formatHoursRangeText(extraMin, extraMax, true) + ", " + formatCostRangeText(extraMin * rate, extraMax * rate, true)) : "No scope creep",
+    has_scope_creep: hasCreep,
+    hourly_rate: rate,
+    baseline_hours_min: baseHMin,
+    baseline_hours_max: baseHMax,
+    baseline_cost_min: baseHMin * rate,
+    baseline_cost_max: baseHMax * rate,
+    baseline_set_at: baselineObj.set_at || null,
+    current_hours_min: currHMin,
+    current_hours_max: currHMax,
+    current_cost_min: currHMin * rate,
+    current_cost_max: currHMax * rate,
+    extra_hours_min: extraMin,
+    extra_hours_max: extraMax,
+    extra_cost_min: extraMin * rate,
+    extra_cost_max: extraMax * rate,
+    items: hasCreep ? items : []
+  };
+}
+
+function requestScopeCreep() {
+  if (!currentBaseline || !Array.isArray(currentBaseline.fields) || !currentBaseline.fields.length) {
+    renderScopeCreep({ has_baseline: false, status_label: "Generate an estimate first to set the scope baseline" });
+    return;
+  }
+
+  if (scopeCreepAbortController) {
+    scopeCreepAbortController.abort();
+    scopeCreepAbortController = null;
+  }
+
+  var seq = ++scopeCreepRequestSeq;
+  var rate = getHourlyRate();
+  var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  scopeCreepAbortController = controller;
+  var timerId = controller ? setTimeout(function () { controller.abort(); }, 6000) : null;
+
+  fetch(parseApiBase() + "/api/scope-creep", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      baseline_fields: currentBaseline.fields.map(toApiField),
+      current_fields: fields.map(toApiField),
+      hourly_rate: rate,
+      title: briefShortTitle() || null,
+      baseline_set_at: currentBaseline.set_at || null
+    }),
+    signal: controller ? controller.signal : undefined
+  })
+    .then(function (resp) {
+      if (timerId) clearTimeout(timerId);
+      if (!resp.ok) throw new Error("Scope check failed");
+      return resp.json();
+    })
+    .then(function (data) {
+      if (seq !== scopeCreepRequestSeq) return;
+      scopeCreepAbortController = null;
+      renderScopeCreep(data);
+    })
+    .catch(function (err) {
+      if (timerId) clearTimeout(timerId);
+      if (err && err.name === "AbortError" && seq !== scopeCreepRequestSeq) return;
+      if (seq !== scopeCreepRequestSeq) return;
+      scopeCreepAbortController = null;
+      renderScopeCreep(computeLocalScopeCreep(currentBaseline, fields, rate));
+    });
+}
+
+function syncInitialBriefBaseline(briefId, rate) {
+  var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  var timerId = controller ? setTimeout(function () { controller.abort(); }, 6000) : null;
+
+  fetch(parseApiBase() + "/api/briefs/" + encodeURIComponent(briefId) + "/baseline", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ reset: false, hourly_rate: rate }),
+    signal: controller ? controller.signal : undefined
+  })
+    .then(function (resp) {
+      if (timerId) clearTimeout(timerId);
+      if (!resp.ok) throw new Error("Baseline init failed");
+      return resp.json();
+    })
+    .then(function (data) {
+      if (currentBriefId !== briefId) return;
+      if (data && data.has_baseline) {
+        currentBaseline = currentBaseline || {
+          fields: JSON.parse(JSON.stringify(fields)),
+          hours_min: data.baseline_hours_min,
+          hours_max: data.baseline_hours_max,
+          hourly_rate: data.hourly_rate || rate,
+          set_at: data.baseline_set_at || new Date().toISOString()
+        };
+      }
+      renderScopeCreep(data);
+    })
+    .catch(function () {
+      if (timerId) clearTimeout(timerId);
+      requestScopeCreep();
+    });
+}
+
+function handleEstimateForScopeBaseline(data) {
+  if (!data || !data.can_estimate) {
+    if (!currentBaseline) {
+      renderScopeCreep({ has_baseline: false, status_label: "Generate an estimate first to set the scope baseline" });
+    } else {
+      requestScopeCreep();
+    }
+    return;
+  }
+
+  if (!currentBaseline) {
+    currentBaseline = {
+      fields: JSON.parse(JSON.stringify(fields)),
+      hours_min: data.hours_min,
+      hours_max: data.hours_max,
+      hourly_rate: data.hourly_rate,
+      set_at: new Date().toISOString()
+    };
+    if (currentBriefId != null) {
+      syncInitialBriefBaseline(currentBriefId, data.hourly_rate);
+      return;
+    }
+    if (currentLocalIdx != null) {
+      var saved = JSON.parse(localStorage.getItem("briefready-briefs") || "[]");
+      if (saved[currentLocalIdx]) {
+        saved[currentLocalIdx].baseline = JSON.parse(JSON.stringify(currentBaseline));
+        localStorage.setItem("briefready-briefs", JSON.stringify(saved));
+      }
+    }
+  }
+
+  requestScopeCreep();
+}
+
+function resetScopeBaseline() {
+  if (!currentEstimate || !currentEstimate.can_estimate) {
+    toast("Generate an estimate first to set the scope baseline.");
+    return;
+  }
+
+  var rate = getHourlyRate();
+  var movedAtLabel = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+  var movedHoursTxt = formatHoursRangeText(currentEstimate.hours_min, currentEstimate.hours_max, false);
+
+  if (currentBriefId != null) {
+    var briefIdForReq = currentBriefId;
+    var btn = document.getElementById("scope-reset-btn");
+    if (btn) btn.disabled = true;
+
+    fetch(parseApiBase() + "/api/briefs/" + encodeURIComponent(briefIdForReq) + "/baseline", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reset: true, hourly_rate: rate })
+    })
+      .then(function (resp) {
+        if (!resp.ok) throw new Error("Baseline reset failed");
+        return resp.json();
+      })
+      .then(function (data) {
+        if (currentBriefId !== briefIdForReq) return;
+        currentBaseline = {
+          fields: JSON.parse(JSON.stringify(fields)),
+          hours_min: data.baseline_hours_min,
+          hours_max: data.baseline_hours_max,
+          hourly_rate: data.hourly_rate || rate,
+          set_at: data.baseline_set_at || new Date().toISOString()
+        };
+        baselineMovedNote = "Baseline updated to current scope (" + movedHoursTxt + ") at " + movedAtLabel + ".";
+        renderScopeCreep(data);
+        toast("Scope baseline reset to current brief.");
+      })
+      .catch(function () {
+        toast("Could not reset baseline on the server.");
+      })
+      .finally(function () {
+        if (btn) btn.disabled = !(currentEstimate && currentEstimate.can_estimate);
+      });
+    return;
+  }
+
+  currentBaseline = {
+    fields: JSON.parse(JSON.stringify(fields)),
+    hours_min: currentEstimate.hours_min,
+    hours_max: currentEstimate.hours_max,
+    hourly_rate: rate,
+    set_at: new Date().toISOString()
+  };
+  if (currentLocalIdx != null) {
+    var saved = JSON.parse(localStorage.getItem("briefready-briefs") || "[]");
+    if (saved[currentLocalIdx]) {
+      saved[currentLocalIdx].baseline = JSON.parse(JSON.stringify(currentBaseline));
+      localStorage.setItem("briefready-briefs", JSON.stringify(saved));
+    }
+  }
+  baselineMovedNote = "Baseline updated to current scope (" + movedHoursTxt + ") at " + movedAtLabel + ".";
+  requestScopeCreep();
+  toast("Scope baseline reset to current brief.");
 }
 
 (function initEstimateControls() {

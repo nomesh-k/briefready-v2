@@ -24,6 +24,11 @@ class Brief(Base):
     fields: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False)
     score: Mapped[int] = mapped_column(Integer, nullable=False)
     questions_left: Mapped[int] = mapped_column(Integer, nullable=False)
+    baseline_fields: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True, default=None)
+    baseline_hours_min: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
+    baseline_hours_max: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
+    baseline_hourly_rate: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
+    baseline_set_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=_utc_now)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utc_now, onupdate=_utc_now
