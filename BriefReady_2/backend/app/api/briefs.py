@@ -122,7 +122,11 @@ def _infer_change_note(
 )
 def create_brief(payload: BriefCreate, db: Session = Depends(get_db)) -> Brief:
     """Persist a structured brief in SQLite, record version 1, and return it."""
-    resolved_title = payload.title.strip() if payload.title and payload.title.strip() else derive_brief_title(payload.fields)
+    resolved_title = (
+        payload.title.strip()[:255]
+        if payload.title and payload.title.strip()
+        else derive_brief_title(payload.fields)
+    )
     baseline_fields_data = None
     baseline_h_min = None
     baseline_h_max = None
@@ -496,7 +500,7 @@ def update_brief(
     old_fields = [dict(field) for field in brief.fields]
     old_title = brief.title
     new_fields_dicts = [field.model_dump() for field in payload.fields]
-    new_title = payload.title.strip() if payload.title and payload.title.strip() else brief.title
+    new_title = payload.title.strip()[:255] if payload.title and payload.title.strip() else brief.title
 
     new_score, new_questions_left = compute_score(payload.fields)
     brief.title = new_title

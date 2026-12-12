@@ -112,7 +112,8 @@ class _BriefPDF(FPDF):
         self.ln(2)
         self.set_font(self.font_family_name, "", 8.5)
         self.set_text_color(*MUTED_TEXT)
-        left_label = _sanitize_text(f"BriefReady  |  {self.doc_title}", self.unicode_enabled)
+        short_doc = self.doc_title if len(self.doc_title) <= 65 else (self.doc_title[:62].rstrip() + "...")
+        left_label = _sanitize_text(f"BriefReady  |  {short_doc}", self.unicode_enabled)
         self.cell(140, 4, left_label)
         self.cell(0, 4, f"Page {self.page_no()}", align="R")
 
@@ -251,23 +252,37 @@ def _render_header(
         pdf.set_font(pdf.font_family_name, "", 9.5)
         req_lines = _estimate_lines(pdf, quoted, card_w - 12)
         box_h = 11 + req_lines * 4.8
-        pdf.ensure_space(box_h + 4)
-        box_y = pdf.get_y()
-        pdf.set_fill_color(*LIGHT_BG)
-        pdf.set_draw_color(*BORDER_COLOR)
-        pdf.rect(card_x, box_y, card_w, box_h, style="FD")
-        pdf.set_fill_color(*INDIGO)
-        pdf.rect(card_x, box_y, 1.5, box_h, style="F")
+        usable_h = pdf.h - 36.0
+        if box_h <= usable_h:
+            pdf.ensure_space(box_h + 4)
+            box_y = pdf.get_y()
+            pdf.set_fill_color(*LIGHT_BG)
+            pdf.set_draw_color(*BORDER_COLOR)
+            pdf.rect(card_x, box_y, card_w, box_h, style="FD")
+            pdf.set_fill_color(*INDIGO)
+            pdf.rect(card_x, box_y, 1.5, box_h, style="F")
 
-        pdf.set_xy(card_x + 5, box_y + 3)
-        pdf.set_font(pdf.font_family_name, "B", 8)
-        pdf.set_text_color(*INDIGO)
-        pdf.cell(0, 4, "ORIGINAL REQUEST")
-        pdf.set_xy(card_x + 5, box_y + 8)
-        pdf.set_font(pdf.font_family_name, "", 9.5)
-        pdf.set_text_color(*BODY_TEXT)
-        pdf.multi_cell(card_w - 10, 4.8, quoted)
-        pdf.set_y(box_y + box_h + 5)
+            pdf.set_xy(card_x + 5, box_y + 3)
+            pdf.set_font(pdf.font_family_name, "B", 8)
+            pdf.set_text_color(*INDIGO)
+            pdf.cell(0, 4, "ORIGINAL REQUEST")
+            pdf.set_xy(card_x + 5, box_y + 8)
+            pdf.set_font(pdf.font_family_name, "", 9.5)
+            pdf.set_text_color(*BODY_TEXT)
+            pdf.multi_cell(card_w - 10, 4.8, quoted)
+            pdf.set_y(box_y + box_h + 5)
+        else:
+            pdf.ensure_space(18)
+            pdf.set_x(card_x)
+            pdf.set_font(pdf.font_family_name, "B", 8)
+            pdf.set_text_color(*INDIGO)
+            pdf.cell(0, 4.5, "ORIGINAL REQUEST")
+            pdf.ln(5)
+            pdf.set_x(card_x)
+            pdf.set_font(pdf.font_family_name, "", 9.5)
+            pdf.set_text_color(*BODY_TEXT)
+            pdf.multi_cell(card_w, 4.8, quoted)
+            pdf.ln(4)
 
 
 def _render_section_heading(pdf: _BriefPDF, title: str) -> None:
@@ -324,54 +339,93 @@ def _render_fields_section(pdf: _BriefPDF, fields: list[ParsedField]) -> None:
                 extra_lines += _estimate_lines(pdf, f"Question: {q_txt}", inner_w)
 
             card_h = 10 + val_lines * 4.8 + (extra_lines * 4.2 + (2 if extra_lines else 0)) + 2
-            pdf.ensure_space(card_h + 3)
+            usable_h = pdf.h - 36.0
 
-            box_y = pdf.get_y()
-            pdf.set_fill_color(255, 255, 255)
-            pdf.set_draw_color(*BORDER_COLOR)
-            pdf.set_line_width(0.25)
-            pdf.rect(card_x, box_y, card_w, card_h, style="FD")
-
-            # State badge at top-right
             pdf.set_font(pdf.font_family_name, "B", 7.5)
             badge_w = max(23.0, pdf.get_string_width(state) + 6.0)
-            badge_x = card_x + card_w - badge_w - 4
-            badge_y = box_y + 3.2
-            pdf.set_fill_color(*bg_rgb)
-            pdf.set_text_color(*fg_rgb)
-            pdf.rect(badge_x, badge_y, badge_w, 5.2, style="F")
-            pdf.set_xy(badge_x, badge_y + 0.5)
-            pdf.cell(badge_w, 4.2, state, align="C")
 
-            # Field label + value
-            pdf.set_xy(card_x + 5, box_y + 3)
-            pdf.set_font(pdf.font_family_name, "B", 8.5)
-            pdf.set_text_color(*MUTED_TEXT)
-            pdf.cell(inner_w - badge_w - 4, 4.2, label_txt)
+            if card_h <= usable_h:
+                pdf.ensure_space(card_h + 3)
+                box_y = pdf.get_y()
+                pdf.set_fill_color(255, 255, 255)
+                pdf.set_draw_color(*BORDER_COLOR)
+                pdf.set_line_width(0.25)
+                pdf.rect(card_x, box_y, card_w, card_h, style="FD")
 
-            pdf.set_xy(card_x + 5, box_y + 7.5)
-            pdf.set_font(pdf.font_family_name, "B", 10)
-            pdf.set_text_color(*(STATE_COLORS["MISSING"][1] if state == "MISSING" else DARK_TEXT))
-            pdf.multi_cell(inner_w - badge_w - 4, 4.8, val_txt)
+                # State badge at top-right
+                badge_x = card_x + card_w - badge_w - 4
+                badge_y = box_y + 3.2
+                pdf.set_fill_color(*bg_rgb)
+                pdf.set_text_color(*fg_rgb)
+                pdf.rect(badge_x, badge_y, badge_w, 5.2, style="F")
+                pdf.set_xy(badge_x, badge_y + 0.5)
+                pdf.cell(badge_w, 4.2, state, align="C")
 
-            cur_y = box_y + 7.5 + val_lines * 4.8 + 1
-            pdf.set_font(pdf.font_family_name, "", 8.5)
-            if src_txt:
-                pdf.set_xy(card_x + 5, cur_y)
+                # Field label + value
+                pdf.set_xy(card_x + 5, box_y + 3)
+                pdf.set_font(pdf.font_family_name, "B", 8.5)
                 pdf.set_text_color(*MUTED_TEXT)
-                pdf.multi_cell(inner_w, 4.2, f"Source: {src_txt}")
-                cur_y = pdf.get_y()
-            if note_txt and state == "ASSUMED":
-                pdf.set_xy(card_x + 5, cur_y)
-                pdf.set_text_color(*STATE_COLORS["ASSUMED"][1])
-                pdf.multi_cell(inner_w, 4.2, f"Note: {note_txt}")
-                cur_y = pdf.get_y()
-            if q_txt and state == "MISSING":
-                pdf.set_xy(card_x + 5, cur_y)
-                pdf.set_text_color(*BODY_TEXT)
-                pdf.multi_cell(inner_w, 4.2, f"Question: {q_txt}")
+                pdf.cell(inner_w - badge_w - 4, 4.2, label_txt)
 
-            pdf.set_y(box_y + card_h + 2.5)
+                pdf.set_xy(card_x + 5, box_y + 7.5)
+                pdf.set_font(pdf.font_family_name, "B", 10)
+                pdf.set_text_color(*(STATE_COLORS["MISSING"][1] if state == "MISSING" else DARK_TEXT))
+                pdf.multi_cell(inner_w - badge_w - 4, 4.8, val_txt)
+
+                cur_y = box_y + 7.5 + val_lines * 4.8 + 1
+                pdf.set_font(pdf.font_family_name, "", 8.5)
+                if src_txt:
+                    pdf.set_xy(card_x + 5, cur_y)
+                    pdf.set_text_color(*MUTED_TEXT)
+                    pdf.multi_cell(inner_w, 4.2, f"Source: {src_txt}")
+                    cur_y = pdf.get_y()
+                if note_txt and state == "ASSUMED":
+                    pdf.set_xy(card_x + 5, cur_y)
+                    pdf.set_text_color(*STATE_COLORS["ASSUMED"][1])
+                    pdf.multi_cell(inner_w, 4.2, f"Note: {note_txt}")
+                    cur_y = pdf.get_y()
+                if q_txt and state == "MISSING":
+                    pdf.set_xy(card_x + 5, cur_y)
+                    pdf.set_text_color(*BODY_TEXT)
+                    pdf.multi_cell(inner_w, 4.2, f"Question: {q_txt}")
+
+                pdf.set_y(box_y + card_h + 2.5)
+            else:
+                # Multi-page flow for extra-long field content so boxes never overflow a page
+                pdf.ensure_space(18)
+                top_y = pdf.get_y()
+                badge_x = card_x + card_w - badge_w
+                pdf.set_fill_color(*bg_rgb)
+                pdf.set_text_color(*fg_rgb)
+                pdf.rect(badge_x, top_y, badge_w, 5.2, style="F")
+                pdf.set_xy(badge_x, top_y + 0.5)
+                pdf.cell(badge_w, 4.2, state, align="C")
+
+                pdf.set_xy(card_x, top_y)
+                pdf.set_font(pdf.font_family_name, "B", 8.5)
+                pdf.set_text_color(*MUTED_TEXT)
+                pdf.cell(card_w - badge_w - 4, 4.2, label_txt)
+                pdf.ln(5.5)
+
+                pdf.set_x(card_x)
+                pdf.set_font(pdf.font_family_name, "B", 10)
+                pdf.set_text_color(*(STATE_COLORS["MISSING"][1] if state == "MISSING" else DARK_TEXT))
+                pdf.multi_cell(card_w, 4.8, val_txt)
+
+                pdf.set_font(pdf.font_family_name, "", 8.5)
+                if src_txt:
+                    pdf.set_x(card_x)
+                    pdf.set_text_color(*MUTED_TEXT)
+                    pdf.multi_cell(card_w, 4.2, f"Source: {src_txt}")
+                if note_txt and state == "ASSUMED":
+                    pdf.set_x(card_x)
+                    pdf.set_text_color(*STATE_COLORS["ASSUMED"][1])
+                    pdf.multi_cell(card_w, 4.2, f"Note: {note_txt}")
+                if q_txt and state == "MISSING":
+                    pdf.set_x(card_x)
+                    pdf.set_text_color(*BODY_TEXT)
+                    pdf.multi_cell(card_w, 4.2, f"Question: {q_txt}")
+                pdf.ln(3)
 
 
 def _render_missing_questions(pdf: _BriefPDF, fields: list[ParsedField]) -> None:
@@ -457,7 +511,11 @@ def _render_estimate_summary(pdf: _BriefPDF, estimate: EstimateResponse) -> None
         pdf.cell(col_w - 9, 4, m_label)
 
         pdf.set_xy(x + 4.5, y + 7.8)
-        pdf.set_font(pdf.font_family_name, "B", 12)
+        val_font_size = 12
+        pdf.set_font(pdf.font_family_name, "B", val_font_size)
+        while val_font_size > 8 and pdf.get_string_width(m_val) > (col_w - 9):
+            val_font_size -= 1
+            pdf.set_font(pdf.font_family_name, "B", val_font_size)
         pdf.set_text_color(*DARK_TEXT)
         pdf.cell(col_w - 9, 5.5, m_val)
 

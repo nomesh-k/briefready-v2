@@ -203,3 +203,23 @@ def test_draft_pdf_endpoint_returns_valid_pdf(db_client: TestClient) -> None:
     assert "Boutique Website" in text
     assert "62% complete" in text
     assert "₹52,000–₹78,000" in text
+
+
+def test_pdf_handles_very_long_content_and_special_characters(db_client: TestClient) -> None:
+    """PDF export succeeds cleanly for 5,000-char request_text, very long field values, emojis, and <script>."""
+    long_val = ("Very long scope detail without breaks " + "X" * 120 + " 🚀 <script>alert(1)</script> ") * 12
+    long_req = ('"Quoted" request\n<script>alert(1)</script>\n🚀🔥 ' + ("details " * 600))[:5000]
+    payload = _boutique_payload()
+    payload["title"] = "Very Long Brief Title " + ("Z" * 140)
+    payload["request_text"] = long_req
+    payload["fields"][1]["value"] = long_val
+
+    created = db_client.post("/api/briefs", json=payload)
+    assert created.status_code == 201
+    brief_id = created.json()["id"]
+
+    pdf_resp = db_client.get(f"/api/briefs/{brief_id}/pdf")
+    assert pdf_resp.status_code == 200
+    assert pdf_resp.headers["content-type"].startswith("application/pdf")
+    assert pdf_resp.content.startswith(b"%PDF-")
+    assert len(pdf_resp.content) > 2000

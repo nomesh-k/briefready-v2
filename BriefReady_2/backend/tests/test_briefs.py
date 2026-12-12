@@ -492,3 +492,29 @@ def test_versions_endpoints_return_404_for_missing_brief_or_version(db_client: T
     missing_ver = db_client.post(f"/api/briefs/{brief_id}/versions/999999/restore")
     assert missing_ver.status_code == 404
     assert missing_ver.json()["error"]["code"] == "brief_version_not_found"
+
+    missing_brief_restore = db_client.post("/api/briefs/999999/versions/1/restore")
+    assert missing_brief_restore.status_code == 404
+    assert missing_brief_restore.json()["error"]["code"] == "brief_not_found"
+
+    missing_patch = db_client.patch(
+        "/api/briefs/999999",
+        json={"fields": _sample_boutique_payload()["fields"]},
+    )
+    assert missing_patch.status_code == 404
+    assert missing_patch.json()["error"]["code"] == "brief_not_found"
+
+    missing_est = db_client.get("/api/briefs/999999/estimate")
+    assert missing_est.status_code == 404
+    assert missing_est.json()["error"]["code"] == "brief_not_found"
+
+
+def test_create_brief_rejects_empty_and_oversized_request_text(db_client: TestClient) -> None:
+    """POST /api/briefs rejects empty, blank, and oversized request_text cleanly with 422."""
+    base = _sample_boutique_payload()
+    for bad_text in ("", "   ", "x" * 10_001):
+        payload = dict(base)
+        payload["request_text"] = bad_text
+        resp = db_client.post("/api/briefs", json=payload)
+        assert resp.status_code == 422
+        assert resp.json()["error"]["code"] == "validation_error"

@@ -242,3 +242,14 @@ def test_schema_migration_adds_baseline_columns_to_legacy_sqlite(tmp_path) -> No
         "baseline_set_at",
     }.issubset(cols)
     eng.dispose()
+
+
+def test_scope_creep_and_baseline_return_404_for_missing_brief(db_client: TestClient) -> None:
+    """GET /scope-creep and POST /baseline return structured 404 when the brief does not exist."""
+    creep_resp = db_client.get("/api/briefs/999999/scope-creep")
+    assert creep_resp.status_code == 404
+    assert creep_resp.json()["error"]["code"] == "brief_not_found"
+
+    base_resp = db_client.post("/api/briefs/999999/baseline", json={"reset": False, "hourly_rate": 1000})
+    assert base_resp.status_code == 404
+    assert base_resp.json()["error"]["code"] == "brief_not_found"

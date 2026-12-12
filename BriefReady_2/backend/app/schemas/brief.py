@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.schemas.parse import ParsedField
+from app.schemas.parse import MAX_REQUEST_TEXT_LENGTH, ParsedField
 
 
 def _cap_first(value: str) -> str:
@@ -18,7 +18,8 @@ def derive_brief_title(fields: list[ParsedField]) -> str:
     biz = next((f.value for f in fields if f.id == "business" and f.state != "MISSING" and f.value.strip()), "")
     pt = next((f.value for f in fields if f.id == "projectType" and f.state != "MISSING" and f.value.strip()), "")
     parts = [_cap_first(part) for part in (biz, pt) if part.strip()]
-    return " ".join(parts) if parts else "Untitled brief"
+    joined = " ".join(parts)
+    return joined[:255] if joined else "Untitled brief"
 
 
 class BriefBaselineInput(BaseModel):
@@ -34,7 +35,7 @@ class BriefBaselineInput(BaseModel):
 class BriefCreate(BaseModel):
     """Payload accepted by POST /api/briefs."""
 
-    request_text: str = Field(..., min_length=1)
+    request_text: str = Field(..., min_length=1, max_length=15_000)
     fields: list[ParsedField]
     score: int = Field(..., ge=0, le=100)
     questions_left: int = Field(..., ge=0)
@@ -47,6 +48,8 @@ class BriefCreate(BaseModel):
         cleaned = value.strip()
         if not cleaned:
             raise ValueError("request_text must not be blank.")
+        if len(cleaned) > MAX_REQUEST_TEXT_LENGTH:
+            raise ValueError(f"request_text must be {MAX_REQUEST_TEXT_LENGTH} characters or fewer.")
         return cleaned
 
 
@@ -102,8 +105,8 @@ class BriefQuestionsResponse(BaseModel):
 class ClientAnswerItem(BaseModel):
     """Single answer submitted by a client for a missing brief field."""
 
-    field_id: str = Field(..., min_length=1)
-    answer: str = Field(..., min_length=1)
+    field_id: str = Field(..., min_length=1, max_length=100)
+    answer: str = Field(..., min_length=1, max_length=5000)
 
     @field_validator("field_id", "answer")
     @classmethod
@@ -156,7 +159,7 @@ class BriefChatHistoryTurn(BaseModel):
 class BriefChatRequest(BaseModel):
     """Payload accepted by POST /api/briefs/{id}/chat."""
 
-    message: str = Field(..., min_length=1)
+    message: str = Field(..., min_length=1, max_length=4000)
     history: list[BriefChatHistoryTurn] = Field(default_factory=list)
 
     @field_validator("message")

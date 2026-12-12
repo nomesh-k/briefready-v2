@@ -5,22 +5,28 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 
+MAX_REQUEST_TEXT_LENGTH = 10_000
+
+
 class ParseRequest(BaseModel):
     """Incoming payload containing the raw client message to parse."""
 
     request_text: str = Field(
         ...,
         min_length=1,
+        max_length=15_000,
         description="Raw client message pasted by the user.",
     )
 
     @field_validator("request_text")
     @classmethod
     def require_non_blank_text(cls, value: str) -> str:
-        """Reject whitespace-only request strings."""
+        """Reject whitespace-only or oversized request strings."""
         cleaned = value.strip()
         if not cleaned:
             raise ValueError("request_text must not be blank.")
+        if len(cleaned) > MAX_REQUEST_TEXT_LENGTH:
+            raise ValueError(f"request_text must be {MAX_REQUEST_TEXT_LENGTH} characters or fewer.")
         return cleaned
 
 

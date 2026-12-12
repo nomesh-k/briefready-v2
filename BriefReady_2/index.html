@@ -25,25 +25,26 @@
   /* ---------- Main column + top bar ---------- */
   .main-col { display: flex; flex-direction: column; min-width: 0; }
   .topbar { background: #fff; border-bottom: 1px solid #e5e7eb; padding: 13px 28px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 10; }
-  .crumbs { font-size: 14px; color: #6b7280; }
+  .crumbs { font-size: 14px; color: #6b7280; min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .crumbs span { margin: 0 6px; color: #d1d5db; }
   .crumbs b { color: #111827; font-weight: 600; }
-  .top-actions { margin-left: auto; display: flex; gap: 8px; }
+  .top-actions { margin-left: auto; display: flex; gap: 8px; flex-shrink: 0; }
   .mobile-nav { display: none; background: #fff; border-bottom: 1px solid #e5e7eb; padding: 8px 12px; gap: 6px; overflow-x: auto; position: sticky; top: 57px; z-index: 9; }
   .mobile-nav button { flex: none; background: none; border: 1px solid #e5e7eb; padding: 7px 12px; border-radius: 99px; font-size: 13px; font-weight: 600; color: #4b5563; cursor: pointer; font-family: inherit; white-space: nowrap; }
   .mobile-nav button.active { background: #eef2ff; color: #4f46e5; border-color: #c7d2fe; }
 
   /* ---------- Document area (faint dotted grid, Doquo-style) ---------- */
   .content { padding: 32px 28px 64px; background-image: radial-gradient(#dfe3ea 1px, transparent 1px); background-size: 22px 22px; flex: 1; }
-  .doc { max-width: 860px; margin: 0 auto; }
-  .view { display: none; }
+  .doc { max-width: 860px; margin: 0 auto; min-width: 0; }
+  .view { display: none; min-width: 0; }
   .view.active { display: block; }
   .eyebrow { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #4f46e5; margin-bottom: 6px; }
-  h1 { font-size: 28px; letter-spacing: -0.5px; font-weight: 800; margin-bottom: 8px; }
-  .sub { color: #6b7280; font-size: 15px; margin-bottom: 20px; }
-  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 24px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(16, 24, 40, 0.05); }
+  h1 { font-size: 28px; letter-spacing: -0.5px; font-weight: 800; margin-bottom: 8px; overflow-wrap: anywhere; word-break: break-word; }
+  .sub { color: #6b7280; font-size: 15px; margin-bottom: 20px; overflow-wrap: anywhere; }
+  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 24px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(16, 24, 40, 0.05); min-width: 0; }
   textarea { width: 100%; min-height: 120px; border: 1px solid #d1d5db; border-radius: 10px; padding: 14px; font-size: 15px; font-family: inherit; resize: vertical; background: #fff; }
   textarea:focus { outline: 2px solid #c7d2fe; border-color: #4f46e5; }
+  textarea.user-invalid-fallback { border-color: #be123c; background: #fff1f2; }
   .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
   .btn { background: #4f46e5; color: #fff; border: none; padding: 11px 20px; border-radius: 9px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; }
   .btn:hover { background: #4338ca; }
@@ -60,44 +61,46 @@
   .checking-note { font-size: 13px; color: #6b7280; margin-bottom: 10px; }
 
   /* Callout box (Doquo-style light-grey callout) */
-  .callout { display: flex; gap: 12px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px; margin: 16px 0; }
+  .callout { display: flex; gap: 12px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px; margin: 16px 0; min-width: 0; }
   .callout svg { flex: none; margin-top: 2px; }
+  .callout > div { min-width: 0; flex: 1; }
   .callout .callout-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #6b7280; margin-bottom: 4px; }
-  .callout blockquote { font-style: italic; color: #374151; font-size: 15px; }
+  .callout blockquote { font-style: italic; color: #374151; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
 
   .score-wrap { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 4px 0 8px; }
   .score-num { font-size: 34px; font-weight: 800; letter-spacing: -1px; }
   .score-num small { font-size: 16px; color: #6b7280; font-weight: 600; }
-  .bar { flex: 1; min-width: 180px; height: 10px; background: #e5e7eb; border-radius: 99px; overflow: hidden; }
+  .bar { flex: 1; min-width: 120px; height: 10px; background: #e5e7eb; border-radius: 99px; overflow: hidden; }
   .bar > div { height: 100%; background: #4f46e5; border-radius: 99px; transition: width 0.4s ease; }
   .score-text { font-size: 14px; color: #6b7280; font-weight: 600; }
   .section-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: #6b7280; margin: 24px 0 10px; }
-  .field { border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; background: #fff; }
+  .field { border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; background: #fff; min-width: 0; }
   .field-top { display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
-  .field-label { font-size: 13px; font-weight: 600; color: #6b7280; }
-  .field-value { font-size: 16px; font-weight: 600; margin-top: 2px; }
+  .field-top > div:first-child { min-width: 0; flex: 1 1 200px; }
+  .field-label { font-size: 13px; font-weight: 600; color: #6b7280; overflow-wrap: anywhere; }
+  .field-value { font-size: 16px; font-weight: 600; margin-top: 2px; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
   .field-value input { font-size: 16px; font-weight: 600; padding: 6px 8px; border: 1px solid #4f46e5; border-radius: 6px; width: 100%; font-family: inherit; }
-  .chip { font-size: 11px; font-weight: 800; letter-spacing: 0.05em; padding: 3px 8px; border-radius: 99px; margin-left: auto; white-space: nowrap; }
+  .chip { font-size: 11px; font-weight: 800; letter-spacing: 0.05em; padding: 3px 8px; border-radius: 99px; margin-left: auto; white-space: nowrap; flex: none; }
   .chip.confirmed { background: #dcfce7; color: #15803d; }
   .chip.assumed { background: #fef3c7; color: #b45309; }
   .chip.missing { background: #ffe4e6; color: #be123c; }
-  .source { font-size: 13px; color: #6b7280; margin-top: 6px; }
+  .source { font-size: 13px; color: #6b7280; margin-top: 6px; overflow-wrap: anywhere; word-break: break-word; }
   .source b { color: #374151; }
-  .field-note { font-size: 13px; color: #b45309; background: #fffbeb; border-radius: 6px; padding: 6px 10px; margin-top: 8px; }
+  .field-note { font-size: 13px; color: #b45309; background: #fffbeb; border-radius: 6px; padding: 6px 10px; margin-top: 8px; overflow-wrap: anywhere; word-break: break-word; }
   .field-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-  .q-item { border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; background: #fff; }
-  .q-text { font-size: 15px; font-weight: 600; }
-  .q-answer { display: flex; gap: 8px; margin-top: 10px; }
-  .q-answer input { flex: 1; border: 1px solid #d1d5db; border-radius: 8px; padding: 9px 12px; font-size: 14px; font-family: inherit; }
+  .q-item { border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; background: #fff; min-width: 0; }
+  .q-text { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; word-break: break-word; }
+  .q-answer { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .q-answer input { flex: 1 1 180px; min-width: 0; border: 1px solid #d1d5db; border-radius: 8px; padding: 9px 12px; font-size: 14px; font-family: inherit; }
   .q-answer input:focus { outline: 2px solid #c7d2fe; border-color: #4f46e5; }
   .client-hero { text-align: center; padding: 10px 0 4px; }
   .client-hero .big { font-size: 40px; margin-bottom: 4px; }
-  .client-narrow { max-width: 600px; margin: 0 auto; }
-  .saved-item { border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; cursor: pointer; background: #fff; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+  .client-narrow { max-width: 600px; margin: 0 auto; min-width: 0; }
+  .saved-item { border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; cursor: pointer; background: #fff; display: flex; align-items: center; justify-content: space-between; gap: 14px; min-width: 0; }
   .saved-item:hover { border-color: #4f46e5; }
   .saved-main { flex: 1; min-width: 0; }
-  .saved-item .t { font-weight: 700; }
-  .saved-item .m { font-size: 13px; color: #6b7280; }
+  .saved-item .t { font-weight: 700; overflow-wrap: anywhere; word-break: break-word; }
+  .saved-item .m { font-size: 13px; color: #6b7280; overflow-wrap: anywhere; }
   .saved-delete-btn { flex: none; padding: 7px 12px; font-size: 13px; color: #6b7280; }
   .saved-delete-btn:hover { color: #be123c; border-color: #fecdd3; background: #fff1f2; }
 
@@ -127,13 +130,13 @@
   .chat-msg.user { background: #eef2ff; border-color: #c7d2fe; }
   .chat-role { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #6b7280; margin-bottom: 4px; }
   .chat-msg.user .chat-role { color: #4338ca; }
-  .chat-text { font-size: 14px; color: #111827; white-space: pre-wrap; }
+  .chat-text { font-size: 14px; color: #111827; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
   .ai-suggestions-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
-  .ai-suggestion-card { background: #fff; border: 1px solid #fde68a; border-radius: 10px; padding: 12px 14px; }
+  .ai-suggestion-card { background: #fff; border: 1px solid #fde68a; border-radius: 10px; padding: 12px 14px; min-width: 0; }
   .ai-suggestion-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
-  .ai-suggestion-field { font-size: 13px; font-weight: 700; color: #374151; }
-  .ai-suggestion-val { font-size: 15px; font-weight: 600; color: #111827; margin-bottom: 4px; }
-  .ai-suggestion-reason { font-size: 13px; color: #6b7280; }
+  .ai-suggestion-field { font-size: 13px; font-weight: 700; color: #374151; overflow-wrap: anywhere; }
+  .ai-suggestion-val { font-size: 15px; font-weight: 600; color: #111827; margin-bottom: 4px; overflow-wrap: anywhere; word-break: break-word; }
+  .ai-suggestion-reason { font-size: 13px; color: #6b7280; overflow-wrap: anywhere; word-break: break-word; }
   .ai-suggestion-status { font-size: 12px; font-weight: 700; color: #6b7280; margin-top: 8px; }
   .ai-suggestion-status.accepted { color: #b45309; }
   .chat-compose { display: flex; gap: 10px; align-items: flex-end; }
@@ -144,57 +147,61 @@
   .est-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
   .est-title { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; color: #111827; margin-top: 2px; }
   .est-sub { font-size: 14px; color: #6b7280; margin-top: 4px; }
-  .rate-control { display: flex; flex-direction: column; gap: 4px; min-width: 190px; }
+  .rate-control { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 100%; }
   .rate-control label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #6b7280; }
   .rate-input-row { display: flex; align-items: center; gap: 6px; }
   .rate-prefix { font-size: 15px; font-weight: 700; color: #374151; }
   .rate-control input { width: 130px; min-height: 44px; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; font-size: max(1rem, 1em); font-weight: 600; color: #111827; background: #fff; }
   .rate-control input:focus-visible { outline: 3px solid #4f46e5; outline-offset: 2px; border-color: #4f46e5; }
   .rate-control input.user-invalid-fallback { border-color: #be123c; background: #fff1f2; }
-  .est-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 18px; }
-  .est-metric { border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px; background: #f9fafb; }
+  .est-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr)); gap: 12px; margin-bottom: 18px; }
+  .est-metric { border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px; background: #f9fafb; min-width: 0; }
   .est-metric-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #6b7280; margin-bottom: 6px; }
-  .est-metric-val { font-size: 18px; font-weight: 800; color: #111827; letter-spacing: -0.3px; }
-  .est-metric-sub { font-size: 12px; color: #6b7280; margin-top: 4px; }
-  .est-block { border-top: 1px solid #e5e7eb; padding-top: 16px; margin-top: 16px; }
+  .est-metric-val { font-size: 18px; font-weight: 800; color: #111827; letter-spacing: -0.3px; overflow-wrap: anywhere; }
+  .est-metric-sub { font-size: 12px; color: #6b7280; margin-top: 4px; overflow-wrap: anywhere; }
+  .est-block { border-top: 1px solid #e5e7eb; padding-top: 16px; margin-top: 16px; min-width: 0; }
   .est-block-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: #6b7280; margin-bottom: 8px; }
   .skills-list { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
-  .skill-pill { background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; border-radius: 99px; padding: 5px 12px; font-size: 13px; font-weight: 600; }
+  .skill-pill { background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; border-radius: 99px; padding: 5px 12px; font-size: 13px; font-weight: 600; max-width: 100%; overflow-wrap: anywhere; }
   .risk-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .risk-row .chip { margin-left: 0; }
-  .risk-reason { font-size: 14px; color: #374151; }
-  .est-summary-text { font-size: 14px; font-weight: 600; color: #111827; margin-bottom: 8px; }
+  .risk-reason { font-size: 14px; color: #374151; overflow-wrap: anywhere; word-break: break-word; }
+  .est-summary-text { font-size: 14px; font-weight: 600; color: #111827; margin-bottom: 8px; overflow-wrap: anywhere; word-break: break-word; }
   .est-list { padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 14px; color: #374151; }
-  .proposal-box { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 12px; padding: 18px; margin-top: 18px; }
+  .est-list li { overflow-wrap: anywhere; word-break: break-word; }
+  .proposal-box { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 12px; padding: 18px; margin-top: 18px; min-width: 0; }
   .proposal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
   .proposal-title { font-size: 16px; font-weight: 800; color: #111827; }
-  .proposal-grid { display: grid; gap: 14px; }
+  .proposal-grid { display: grid; gap: 14px; min-width: 0; }
+  .proposal-grid > div { min-width: 0; }
   .proposal-item-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #4f46e5; margin-bottom: 4px; }
-  .proposal-item-text { font-size: 14px; color: #111827; }
-  .est-alert { border-radius: 10px; padding: 12px 14px; font-size: 14px; font-weight: 600; background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; }
+  .proposal-item-text { font-size: 14px; color: #111827; overflow-wrap: anywhere; word-break: break-word; }
+  .est-alert { border-radius: 10px; padding: 12px 14px; font-size: 14px; font-weight: 600; background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; margin-bottom: 12px; }
   .est-alert.info { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+  .alert-with-retry { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .alert-with-retry .btn { padding: 6px 12px; font-size: 13px; }
 
   /* ---------- Ambiguity Simulator (Doquo-style) ---------- */
   .amb-list { display: flex; flex-direction: column; gap: 12px; }
-  .amb-card { border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; background: #f9fafb; }
+  .amb-card { border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; background: #f9fafb; min-width: 0; }
   .amb-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
   .amb-num { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; padding: 3px 9px; border-radius: 99px; background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; }
-  .amb-unclear { font-size: 15px; font-weight: 700; color: #111827; margin-bottom: 12px; line-height: 1.45; }
-  .amb-outcomes { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-bottom: 10px; }
-  .amb-box { border-radius: 10px; padding: 11px 13px; border: 1px solid #e5e7eb; background: #fff; font-size: 14px; color: #1f2937; }
+  .amb-unclear { font-size: 15px; font-weight: 700; color: #111827; margin-bottom: 12px; line-height: 1.45; overflow-wrap: anywhere; word-break: break-word; }
+  .amb-outcomes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 10px; margin-bottom: 10px; }
+  .amb-box { border-radius: 10px; padding: 11px 13px; border: 1px solid #e5e7eb; background: #fff; font-size: 14px; color: #1f2937; min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
   .amb-box.right { background: #f0fdf4; border-color: #bbf7d0; }
   .amb-box.wrong { background: #fff1f2; border-color: #fecdd3; }
   .amb-box-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
   .amb-box.right .amb-box-label { color: #15803d; }
   .amb-box.wrong .amb-box-label { color: #be123c; }
-  .amb-clarify { border-radius: 10px; padding: 11px 13px; background: #eef2ff; border: 1px solid #c7d2fe; font-size: 14px; color: #1e1b4b; }
+  .amb-clarify { border-radius: 10px; padding: 11px 13px; background: #eef2ff; border: 1px solid #c7d2fe; font-size: 14px; color: #1e1b4b; min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
   .amb-clarify-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #4338ca; margin-bottom: 4px; }
   .brief-actions-top { margin: 14px 0 4px; padding-bottom: 16px; border-bottom: 1px solid #e5e7eb; }
   .amb-updating { font-size: 13px; font-weight: 600; color: #4f46e5; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; }
 
   /* ---------- Version History (Brief Review) ---------- */
   .history-list { display: flex; flex-direction: column; gap: 10px; }
-  .history-item { border: 1px solid #e5e7eb; border-radius: 12px; padding: 13px 16px; background: #fff; display: flex; align-items: center; justify-content: space-between; gap: 14px; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; }
+  .history-item { border: 1px solid #e5e7eb; border-radius: 12px; padding: 13px 16px; background: #fff; display: flex; align-items: center; justify-content: space-between; gap: 14px; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; min-width: 0; }
   .history-item:hover { border-color: #4f46e5; background: #fafbff; }
   .history-item.active { border-color: #4f46e5; background: #eef2ff; }
   .history-main { flex: 1; min-width: 0; }
@@ -202,43 +209,43 @@
   .history-ver-pill { font-size: 11px; font-weight: 800; letter-spacing: 0.05em; padding: 3px 9px; border-radius: 99px; background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; }
   .history-latest-pill { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: #dcfce7; color: #15803d; }
   .history-score-pill { font-size: 12px; font-weight: 700; color: #111827; background: #f3f4f6; padding: 2px 9px; border-radius: 99px; }
-  .history-change { font-size: 14px; font-weight: 700; color: #111827; }
-  .history-meta { font-size: 13px; color: #6b7280; }
+  .history-change { font-size: 14px; font-weight: 700; color: #111827; overflow-wrap: anywhere; word-break: break-word; }
+  .history-meta { font-size: 13px; color: #6b7280; overflow-wrap: anywhere; }
   .history-restore-btn { flex: none; padding: 8px 14px; font-size: 13px; }
-  .history-preview { margin-top: 16px; border: 1px solid #c7d2fe; border-radius: 12px; padding: 18px; background: #f9fafb; }
+  .history-preview { margin-top: 16px; border: 1px solid #c7d2fe; border-radius: 12px; padding: 18px; background: #f9fafb; min-width: 0; }
   .history-preview-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid #e5e7eb; }
-  .history-preview-title { font-size: 16px; font-weight: 800; color: #111827; }
-  .history-preview-meta { font-size: 13px; color: #4b5563; margin-top: 3px; }
+  .history-preview-title { font-size: 16px; font-weight: 800; color: #111827; overflow-wrap: anywhere; }
+  .history-preview-meta { font-size: 13px; color: #4b5563; margin-top: 3px; overflow-wrap: anywhere; }
   .history-preview-actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .history-preview-actions .btn { padding: 7px 13px; font-size: 13px; }
 
   /* ---------- Scope Creep Detector (Brief Review) ---------- */
-  .scope-status { border-radius: 10px; padding: 12px 14px; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .scope-status { border-radius: 10px; padding: 12px 14px; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; overflow-wrap: anywhere; }
   .scope-status.ok { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
   .scope-status.warn { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
-  .scope-moved-note { font-size: 13px; font-weight: 600; color: #4338ca; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 8px; padding: 8px 12px; margin-bottom: 14px; }
-  .scope-compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .scope-moved-note { font-size: 13px; font-weight: 600; color: #4338ca; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 8px; padding: 8px 12px; margin-bottom: 14px; overflow-wrap: anywhere; }
+  .scope-compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 12px; margin-bottom: 14px; }
   .scope-list { display: flex; flex-direction: column; gap: 10px; }
-  .scope-item { border: 1px solid #e5e7eb; border-left: 3px solid #d97706; border-radius: 10px; padding: 12px 14px; background: #fff; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  .scope-item-main { flex: 1; min-width: 220px; }
+  .scope-item { border: 1px solid #e5e7eb; border-left: 3px solid #d97706; border-radius: 10px; padding: 12px 14px; background: #fff; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; min-width: 0; }
+  .scope-item-main { flex: 1; min-width: min(220px, 100%); }
   .scope-item-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
-  .scope-item-field { font-size: 14px; font-weight: 700; color: #111827; }
+  .scope-item-field { font-size: 14px; font-weight: 700; color: #111827; overflow-wrap: anywhere; }
   .scope-item-tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: #fef3c7; color: #b45309; }
-  .scope-item-change { font-size: 13px; color: #374151; }
-  .scope-item-delta { font-size: 13px; font-weight: 700; color: #92400e; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 5px 10px; white-space: nowrap; }
+  .scope-item-change { font-size: 13px; color: #374151; overflow-wrap: anywhere; word-break: break-word; }
+  .scope-item-delta { font-size: 13px; font-weight: 700; color: #92400e; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 5px 10px; white-space: nowrap; max-width: 100%; }
 
   @media (max-width: 860px) {
     .chat-compose { flex-direction: column; align-items: stretch; }
-  }
-  @media (max-width: 860px) {
     .app { grid-template-columns: 1fr; }
     .sidebar { display: none; }
     .mobile-nav { display: flex; }
     .content { padding: 22px 16px 56px; }
-    .topbar { padding: 12px 16px; }
+    .topbar { padding: 12px 16px; flex-wrap: wrap; gap: 8px; }
     h1 { font-size: 23px; }
     .score-num { font-size: 28px; }
     .card { padding: 18px; }
+    .scope-item-delta { white-space: normal; }
+    .saved-item, .history-item { flex-wrap: wrap; }
   }
 </style>
 </head>
@@ -280,7 +287,8 @@
           <h1>Turn a vague request into a clear brief.</h1>
           <p class="sub">Paste the client message exactly as you received it. BriefReady separates what is confirmed from what is assumed and what is still missing.</p>
           <div class="card">
-            <textarea id="request-input" placeholder="Paste the client message here, exactly as you received it..."></textarea>
+            <textarea id="request-input" placeholder="Paste the client message here, exactly as you received it..." aria-invalid="false"></textarea>
+            <div class="q-error" id="request-input-err" hidden>Please paste a client message first.</div>
             <div class="row">
               <button class="btn" id="generate-btn" onclick="generateBrief()">Generate brief</button>
               <span class="example-chip" onclick="useExample()">Try the boutique example &darr;</span>
@@ -422,8 +430,8 @@
             <div class="card">
               <div id="client-questions-wrap"></div>
               <div class="row">
-                <button class="btn" onclick="submitClientAnswers()">Send answers</button>
-                <button class="btn secondary" onclick="showView('brief')">Back to brief</button>
+                <button type="button" class="btn" id="client-send-btn" onclick="submitClientAnswers()">Send answers</button>
+                <button type="button" class="btn secondary" onclick="showView('brief')">Back to brief</button>
               </div>
               <div id="client-thanks" style="display:none; margin-top:14px; font-weight:700; color:#15803d;">Thanks — your answers are in the brief now. The freelancer will confirm the updated brief with you.</div>
             </div>
@@ -434,7 +442,8 @@
         <section id="view-saved" class="view">
           <div class="eyebrow">Saved</div>
           <h1>My Briefs</h1>
-          <p class="sub">Saved briefs, reopened and edited later. (Step 1 stores them in this browser; the backend will move them to SQLite.)</p>
+          <p class="sub">Saved briefs, reopened and edited later.</p>
+          <div id="saved-status" class="est-alert" role="status" aria-live="polite" hidden></div>
           <div id="saved-wrap"></div>
         </section>
 
@@ -479,11 +488,13 @@ var currentRequestText = SAMPLE_REQUEST;
 var fields = [];
 var currentBriefId = null;
 var currentLocalIdx = null;
+var currentLocalUid = null;
 var briefVersions = [];
 var selectedVersionId = null;
 var briefDirty = false;
 var chatHistoryByBrief = {};
 var activeChatKey = "draft";
+var currentViewName = "paste";
 var currentEstimate = null;
 var estimateRequestSeq = 0;
 var estimateAbortController = null;
@@ -499,7 +510,21 @@ var ambiguityRequestSeq = 0;
 var ambiguityAbortController = null;
 var ambiguityRetryTimer = null;
 var ambiguityInFlight = false;
+var generatingBrief = false;
 var savingBrief = false;
+var downloadingPdf = false;
+var restoringVersion = false;
+var resettingBaseline = false;
+var submittingClientAnswers = false;
+var briefChatInFlight = false;
+var openingBriefId = null;
+var deletingBriefKeys = {};
+var answeringFieldIds = {};
+var patchQueue = Promise.resolve();
+var lastFailedChatMessage = "";
+var SESSION_STORAGE_KEY = "briefready-session-v1";
+var LOCAL_BRIEFS_KEY = "briefready-briefs";
+var MAX_REQUEST_CHARS = 10000;
 
 var SECTION_ORDER = ["Project goal", "Business", "Features", "Pages & content", "Style direction", "Budget", "Timeline"];
 var CRUMB_NAMES = { paste: "New Brief", brief: "Project Brief", client: "Client Questions", saved: "My Briefs" };
@@ -853,9 +878,177 @@ function briefTitleText() {
   return shortTitle ? (shortTitle + " — Project Brief") : "Project Brief";
 }
 
-function showView(name) {
+function safeStateClass(state) {
+  var s = String(state || "").toUpperCase();
+  if (s === "CONFIRMED") return "confirmed";
+  if (s === "ASSUMED") return "assumed";
+  return "missing";
+}
+
+function safeDomId(id) {
+  return String(id || "field").replace(/[^a-zA-Z0-9_-]/g, "_");
+}
+
+function safeGetLocalBriefs() {
+  try {
+    var raw = localStorage.getItem(LOCAL_BRIEFS_KEY);
+    if (!raw) return [];
+    var parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_e) {
+    return [];
+  }
+}
+
+function safeSetLocalBriefs(list) {
+  try {
+    localStorage.setItem(LOCAL_BRIEFS_KEY, JSON.stringify(Array.isArray(list) ? list : []));
+  } catch (_e) {
+    // Ignore storage quota errors gracefully
+  }
+}
+
+function makeLocalUid() {
+  return "loc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+}
+
+function upsertLocalBriefMirror(savedBrief) {
+  if (!savedBrief || savedBrief.id == null) return;
+  var saved = safeGetLocalBriefs();
+  var reqText = String(savedBrief.request_text || currentRequestText || "");
+  var normFields = Array.isArray(savedBrief.fields) ? savedBrief.fields.map(normalizeBackendField) : JSON.parse(JSON.stringify(fields));
+  var baselineObj = hydrateBaselineFromBackend(savedBrief) || (currentBaseline ? JSON.parse(JSON.stringify(currentBaseline)) : null);
+  var entry = {
+    id: savedBrief.id,
+    localUid: currentLocalUid || ("id_" + savedBrief.id),
+    title: savedBrief.title || briefShortTitle() || "Untitled brief",
+    name: (normFields.find(function (f) { return f.id === "business" && f.state !== "MISSING"; }) || {}).value || "Untitled brief",
+    type: (normFields.find(function (f) { return f.id === "projectType" && f.state !== "MISSING"; }) || {}).value || "Project",
+    date: formatSavedDate(savedBrief.updated_at || savedBrief.created_at) || new Date().toLocaleString("en-IN"),
+    score: typeof savedBrief.score === "number" ? savedBrief.score : score,
+    questionsLeft: typeof savedBrief.questions_left === "number" ? savedBrief.questions_left : questionsLeft,
+    fields: normFields,
+    request: reqText,
+    versions: Array.isArray(briefVersions) && briefVersions.length ? JSON.parse(JSON.stringify(briefVersions)) : [],
+    baseline: baselineObj
+  };
+  var idx = saved.findIndex(function (item) {
+    return item && (item.id === savedBrief.id || (currentLocalUid && item.localUid === currentLocalUid));
+  });
+  if (idx > -1) {
+    if (!entry.versions.length && Array.isArray(saved[idx].versions)) entry.versions = saved[idx].versions;
+    saved[idx] = entry;
+  } else {
+    saved.unshift(entry);
+  }
+  currentLocalUid = entry.localUid;
+  safeSetLocalBriefs(saved);
+}
+
+function mirrorBriefVersionsInLocal(briefId, versionsList) {
+  if (briefId == null || !Array.isArray(versionsList)) return;
+  var saved = safeGetLocalBriefs();
+  var idx = saved.findIndex(function (item) { return item && item.id === briefId; });
+  if (idx > -1) {
+    saved[idx].versions = JSON.parse(JSON.stringify(versionsList));
+    safeSetLocalBriefs(saved);
+  }
+}
+
+function mirrorBriefBaselineInLocal(briefId, baselineObj) {
+  if (briefId == null || !baselineObj) return;
+  var saved = safeGetLocalBriefs();
+  var idx = saved.findIndex(function (item) { return item && item.id === briefId; });
+  if (idx > -1) {
+    saved[idx].baseline = JSON.parse(JSON.stringify(baselineObj));
+    safeSetLocalBriefs(saved);
+  }
+}
+
+function removeLocalBriefMirrorById(briefId) {
+  var saved = safeGetLocalBriefs();
+  var filtered = saved.filter(function (item) { return !item || item.id !== briefId; });
+  if (filtered.length !== saved.length) safeSetLocalBriefs(filtered);
+}
+
+function syncLocalMirrorWithBackendList(items) {
+  var saved = safeGetLocalBriefs();
+  var backendIds = {};
+  items.forEach(function (b) { backendIds[b.id] = b; });
+  var next = saved.filter(function (item) {
+    if (!item) return false;
+    if (item.id == null) return true; // Keep offline-only drafts
+    return Boolean(backendIds[item.id]);
+  });
+  items.forEach(function (b) {
+    var existing = next.find(function (item) { return item && item.id === b.id; });
+    if (existing) {
+      existing.title = b.title || existing.title;
+      existing.score = typeof b.score === "number" ? b.score : existing.score;
+      existing.questionsLeft = typeof b.questions_left === "number" ? b.questions_left : existing.questionsLeft;
+      existing.date = formatSavedDate(b.created_at) || existing.date;
+    }
+  });
+  safeSetLocalBriefs(next);
+}
+
+function saveSessionState() {
+  if (document.body.classList.contains("client-mode")) return;
+  try {
+    var payload = {
+      view: currentViewName,
+      briefGenerated: briefGenerated,
+      currentBriefId: currentBriefId,
+      currentLocalIdx: currentLocalIdx,
+      currentLocalUid: currentLocalUid,
+      currentRequestText: currentRequestText,
+      fields: fields,
+      score: score,
+      questionsLeft: questionsLeft,
+      currentBaseline: currentBaseline,
+      hourlyRate: lastValidHourlyRate,
+      activeChatKey: activeChatKey,
+      chatHistory: chatHistoryByBrief[activeChatKey] || []
+    };
+    sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(payload));
+  } catch (_e) {
+    // Ignore sessionStorage errors
+  }
+}
+
+function clearSavedAlertBanner() {
+  setAlertWithRetry(document.getElementById("saved-status"), "", null, null, false);
+}
+
+function setAlertWithRetry(el, message, retryLabel, onRetry, isInfo) {
+  if (!el) return;
+  el.innerHTML = "";
+  el.classList.remove("info", "alert-with-retry");
+  if (!message) {
+    el.hidden = true;
+    return;
+  }
+  el.classList.toggle("info", Boolean(isInfo));
+  var msgSpan = document.createElement("span");
+  msgSpan.textContent = message;
+  el.appendChild(msgSpan);
+  if (typeof onRetry === "function") {
+    el.classList.add("alert-with-retry");
+    var retryBtn = document.createElement("button");
+    retryBtn.type = "button";
+    retryBtn.className = "btn secondary";
+    retryBtn.textContent = retryLabel || "Retry";
+    retryBtn.addEventListener("click", onRetry);
+    el.appendChild(retryBtn);
+  }
+  el.hidden = false;
+}
+
+function showView(name, skipSave) {
+  currentViewName = name;
   document.querySelectorAll(".view").forEach(function (v) { v.classList.remove("active"); });
-  document.getElementById("view-" + name).classList.add("active");
+  var targetView = document.getElementById("view-" + name);
+  if (targetView) targetView.classList.add("active");
   document.querySelectorAll(".side-nav button, .mobile-nav button").forEach(function (b) {
     b.classList.toggle("active", b.getAttribute("data-view") === name);
   });
@@ -864,6 +1057,7 @@ function showView(name) {
   if (name === "client") renderClientQuestions();
   if (name === "brief" && briefGenerated && !currentEstimate) requestEstimate();
   if (name === "brief" && briefGenerated && !currentAmbiguityData && !ambiguityInFlight) requestAmbiguities();
+  if (!skipSave) saveSessionState();
   window.scrollTo(0, 0);
 }
 
@@ -876,9 +1070,30 @@ function goClient() {
   showView("client");
 }
 
+function setRequestInputError(message) {
+  var input = document.getElementById("request-input");
+  var errEl = document.getElementById("request-input-err");
+  if (!input || !errEl) return;
+  if (!message) {
+    errEl.hidden = true;
+    errEl.textContent = "";
+    input.classList.remove("user-invalid-fallback");
+    input.setAttribute("aria-invalid", "false");
+    input.removeAttribute("aria-describedby");
+    return;
+  }
+  errEl.textContent = message;
+  errEl.hidden = false;
+  input.classList.add("user-invalid-fallback");
+  input.setAttribute("aria-invalid", "true");
+  input.setAttribute("aria-describedby", errEl.id);
+}
+
 function useExample() {
-  document.getElementById("request-input").value = SAMPLE_REQUEST;
-  document.getElementById("request-input").focus();
+  var input = document.getElementById("request-input");
+  input.value = SAMPLE_REQUEST;
+  setRequestInputError("");
+  input.focus();
 }
 
 var DEFAULT_PROD_API = "https://briefready-api-37fw.onrender.com";
@@ -913,11 +1128,13 @@ function normalizeBackendField(f) {
 
 function finishGenerateBrief(parsedFields, parsedScore, parsedQuestionsLeft) {
   var btn = document.getElementById("generate-btn");
+  generatingBrief = false;
   fields = parsedFields;
   score = parsedScore;
   questionsLeft = parsedQuestionsLeft;
   currentBriefId = null;
   currentLocalIdx = null;
+  currentLocalUid = null;
   briefVersions = [];
   selectedVersionId = null;
   briefDirty = false;
@@ -937,8 +1154,23 @@ function finishGenerateBrief(parsedFields, parsedScore, parsedQuestionsLeft) {
 }
 
 function generateBrief() {
-  var text = document.getElementById("request-input").value.trim();
-  if (!text) { toast("Paste a request first."); return; }
+  if (generatingBrief) return;
+  var input = document.getElementById("request-input");
+  var text = input ? input.value.trim() : "";
+  if (!text) {
+    setRequestInputError("Please paste a client message first.");
+    toast("Paste a request first.");
+    if (input) input.focus();
+    return;
+  }
+  if (text.length > MAX_REQUEST_CHARS) {
+    setRequestInputError("Request text is too long (max " + MAX_REQUEST_CHARS.toLocaleString("en-IN") + " characters; currently " + text.length.toLocaleString("en-IN") + ").");
+    toast("Please shorten the request to 10,000 characters or fewer.");
+    if (input) input.focus();
+    return;
+  }
+  setRequestInputError("");
+  generatingBrief = true;
   currentRequestText = text;
   var btn = document.getElementById("generate-btn");
   btn.disabled = true; btn.textContent = "Analysing…";
@@ -977,44 +1209,68 @@ function generateBrief() {
     });
 }
 
+(function initRequestInputControls() {
+  var input = document.getElementById("request-input");
+  if (!input) return;
+  input.addEventListener("input", function () {
+    var len = input.value.trim().length;
+    if (len > 0 && len <= MAX_REQUEST_CHARS) setRequestInputError("");
+  });
+})();
+
 function chip(state) {
-  return '<span class="chip ' + state.toLowerCase() + '">' + state + "</span>";
+  var cls = safeStateClass(state);
+  var label = escapeHtml(String(state || "MISSING").toUpperCase());
+  return '<span class="chip ' + cls + '">' + label + "</span>";
 }
 
 function renderBrief() {
   var titleEl = document.getElementById("brief-title");
   if (titleEl) titleEl.textContent = briefTitleText();
+  var wrap = document.getElementById("fields-wrap");
   var html = "";
   SECTION_ORDER.forEach(function (section) {
     var sectionFields = fields.filter(function (f) { return f.section === section; });
     if (!sectionFields.length) return;
-    html += '<div class="section-title">' + section + "</div>";
+    html += '<div class="section-title">' + escapeHtml(section) + "</div>";
     sectionFields.forEach(function (f) {
-      html += '<div class="field" id="field-' + f.id + '">';
-      html += '<div class="field-top"><div><div class="field-label">' + f.label + "</div>";
+      var domId = safeDomId(f.id);
+      var fidAttr = escapeAttr(f.id);
+      html += '<div class="field" id="field-' + domId + '">';
+      html += '<div class="field-top"><div><div class="field-label">' + escapeHtml(f.label) + "</div>";
       if (f.state === "MISSING") {
         html += '<div class="field-value" style="color:#be123c; font-weight:600;">Not stated yet</div>';
       } else {
-        html += '<div class="field-value" id="value-' + f.id + '">' + escapeHtml(f.value) + "</div>";
+        html += '<div class="field-value" id="value-' + domId + '">' + escapeHtml(f.value) + "</div>";
       }
       html += "</div>" + chip(f.state) + "</div>";
       if (f.source) html += '<div class="source">Source: <b>' + escapeHtml(f.source) + "</b></div>";
       if (f.note) html += '<div class="field-note">' + escapeHtml(f.note) + "</div>";
       if (f.question) html += '<div class="source">Question for the client: <b>' + escapeHtml(f.question) + "</b></div>";
       html += '<div class="field-actions">';
-      if (f.state !== "MISSING") html += '<button class="btn ghost" onclick="editField(\'' + f.id + "')\">Edit</button>";
+      if (f.state !== "MISSING") html += '<button type="button" class="btn ghost" data-action="edit" data-field-id="' + fidAttr + '">Edit</button>';
       if (f.state === "ASSUMED") {
-        html += '<button class="btn ghost" onclick="acceptField(\'' + f.id + "')\">Accept</button>";
-        html += '<button class="btn ghost" onclick="rejectField(\'' + f.id + "')\">Reject</button>";
+        html += '<button type="button" class="btn ghost" data-action="accept" data-field-id="' + fidAttr + '">Accept</button>';
+        html += '<button type="button" class="btn ghost" data-action="reject" data-field-id="' + fidAttr + '">Reject</button>';
       }
       html += "</div></div>";
     });
   });
-  document.getElementById("fields-wrap").innerHTML = html;
+  wrap.innerHTML = html;
+  wrap.querySelectorAll("button[data-action]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var action = btn.getAttribute("data-action");
+      var fid = btn.getAttribute("data-field-id");
+      if (action === "edit") editField(fid);
+      else if (action === "accept") acceptField(fid);
+      else if (action === "reject") rejectField(fid);
+    });
+  });
   renderQuestions();
   updateScore();
   syncAmbiguityFieldLabels();
   requestEstimate();
+  saveSessionState();
 }
 
 function renderQuestions() {
@@ -1025,19 +1281,32 @@ function renderQuestions() {
     return;
   }
   wrap.innerHTML = missing.map(function (f) {
+    var domId = safeDomId(f.id);
+    var fidAttr = escapeAttr(f.id);
     return '<div class="q-item"><div class="q-text">' + escapeHtml(f.question) + '</div>' +
-      '<div class="q-answer"><input id="ans-' + f.id + '" placeholder="Type the client\u2019s answer…">' +
-      '<button class="btn" onclick="answerField(\'' + f.id + "')\">Save answer</button></div></div>";
+      '<div class="q-answer"><input id="ans-' + domId + '" placeholder="Type the client\u2019s answer…">' +
+      '<button type="button" class="btn" data-field-id="' + fidAttr + '">Save answer</button></div></div>';
   }).join("");
+  wrap.querySelectorAll("button[data-field-id]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      answerField(btn.getAttribute("data-field-id"), btn);
+    });
+  });
 }
 
 function renderClientQuestions() {
   var missing = fields.filter(function (f) { return f.state === "MISSING"; });
   var heading = document.getElementById("client-heading");
+  var sendBtn = document.getElementById("client-send-btn");
   if (heading) {
     heading.textContent = missing.length
       ? (missing.length + " short question" + (missing.length === 1 ? "" : "s") + " — about 2 minutes.")
       : "All questions answered.";
+  }
+  if (sendBtn) {
+    sendBtn.hidden = !missing.length;
+    sendBtn.disabled = false;
+    sendBtn.textContent = "Send answers";
   }
   var wrap = document.getElementById("client-questions-wrap");
   if (!missing.length) {
@@ -1045,36 +1314,60 @@ function renderClientQuestions() {
     return;
   }
   wrap.innerHTML = missing.map(function (f, i) {
+    var domId = safeDomId(f.id);
     return '<div class="q-item"><div class="q-text">Q' + (i + 1) + ". " + escapeHtml(f.question) + '</div>' +
-      '<div class="q-answer"><input id="cans-' + f.id + '" placeholder="Your answer…"></div></div>';
+      '<div class="q-answer"><input id="cans-' + domId + '" placeholder="Your answer…"></div></div>';
   }).join("");
   document.getElementById("client-thanks").style.display = "none";
 }
 
 function submitClientAnswers() {
-  var answeredLabels = [];
+  if (submittingClientAnswers) return;
+  var sendBtn = document.getElementById("client-send-btn");
+  var pendingAnswers = [];
   fields.forEach(function (f) {
     if (f.state !== "MISSING") return;
-    var input = document.getElementById("cans-" + f.id);
+    var input = document.getElementById("cans-" + safeDomId(f.id));
     if (input && input.value.trim()) {
-      applyAnswer(f, input.value.trim(), "Client answer");
-      answeredLabels.push(f.label);
+      pendingAnswers.push({ field: f, text: input.value.trim() });
     }
   });
-  if (!answeredLabels.length) { toast("Answer at least one question first."); return; }
-  document.getElementById("client-thanks").style.display = "block";
+  if (!pendingAnswers.length) { toast("Answer at least one question first."); return; }
+
+  submittingClientAnswers = true;
+  if (sendBtn) {
+    sendBtn.disabled = true;
+    sendBtn.textContent = "Sending…";
+  }
+
+  var answeredLabels = [];
+  pendingAnswers.forEach(function (item) {
+    applyAnswer(item.field, item.text, "Client answer");
+    answeredLabels.push(item.field.label);
+  });
+
   renderBrief();
+  renderClientQuestions();
+  document.getElementById("client-thanks").style.display = "block";
   persistBriefFieldChange("Client answered: " + answeredLabels.join(", "));
   toast(answeredLabels.length + " answer" + (answeredLabels.length > 1 ? "s" : "") + " added to the brief.");
+  submittingClientAnswers = false;
 }
 
-function answerField(id) {
+function answerField(id, btn) {
+  if (answeringFieldIds[id]) return;
   var f = fields.find(function (x) { return x.id === id; });
-  var input = document.getElementById("ans-" + id);
-  if (!input || !input.value.trim()) { toast("Type the answer first."); return; }
+  var input = document.getElementById("ans-" + safeDomId(id));
+  if (!f || !input || !input.value.trim()) { toast("Type the answer first."); return; }
+  answeringFieldIds[id] = true;
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Saving…";
+  }
   applyAnswer(f, input.value.trim(), "Client answer");
   renderBrief();
   persistBriefFieldChange("Client answered: " + f.label);
+  delete answeringFieldIds[id];
   toast("Answer saved — field is now Confirmed.");
 }
 
@@ -1086,6 +1379,7 @@ function applyAnswer(f, text, source) {
 
 function acceptField(id) {
   var f = fields.find(function (x) { return x.id === id; });
+  if (!f || f.state === "CONFIRMED") return;
   f.state = "CONFIRMED"; f.source = "Confirmed by freelancer"; f.note = "";
   score = Math.min(100, score + 3);
   renderBrief();
@@ -1095,8 +1389,9 @@ function acceptField(id) {
 
 function rejectField(id) {
   var idx = fields.findIndex(function (x) { return x.id === id; });
-  var removedLabel = idx > -1 ? fields[idx].label : id;
-  if (idx > -1) fields.splice(idx, 1);
+  if (idx === -1) return;
+  var removedLabel = fields[idx].label;
+  fields.splice(idx, 1);
   score = Math.max(0, score - 2);
   renderBrief();
   persistBriefFieldChange("Assumption removed: " + removedLabel);
@@ -1105,10 +1400,14 @@ function rejectField(id) {
 
 function editField(id) {
   var f = fields.find(function (x) { return x.id === id; });
-  var el = document.getElementById("value-" + id);
-  if (!el) return;
-  el.innerHTML = '<input id="edit-' + id + '" value="' + escapeAttr(f.value) + '">';
-  var input = document.getElementById("edit-" + id);
+  var el = document.getElementById("value-" + safeDomId(id));
+  if (!el || !f) return;
+  el.innerHTML = "";
+  var input = document.createElement("input");
+  input.id = "edit-" + safeDomId(id);
+  input.type = "text";
+  input.value = f.value || "";
+  el.appendChild(input);
   input.focus(); input.select();
   var committed = false;
   function commitEdit() {
@@ -1127,7 +1426,7 @@ function editField(id) {
 
 function saveEdit(id) {
   var f = fields.find(function (x) { return x.id === id; });
-  var input = document.getElementById("edit-" + id);
+  var input = document.getElementById("edit-" + safeDomId(id));
   if (!input || !f) return;
   var v = input.value.trim();
   var changed = Boolean(v && v !== f.value);
@@ -1501,6 +1800,8 @@ function buildLocalBriefPdfBlob(title, reqText, briefFields, briefScore, briefQu
 
 function downloadBriefPdf() {
   if (!briefGenerated) { toast("Generate a brief first."); return; }
+  if (downloadingPdf) return;
+  downloadingPdf = true;
   var btn = document.getElementById("download-pdf-btn");
   if (btn) {
     btn.disabled = true;
@@ -1552,6 +1853,7 @@ function downloadBriefPdf() {
       toast("PDF downloaded (offline copy).");
     })
     .finally(function () {
+      downloadingPdf = false;
       if (btn) {
         btn.disabled = false;
         btn.textContent = "Download PDF";
@@ -1587,7 +1889,7 @@ function makeLocalVersionSnapshot(versionNumber, title, reqText, briefFields, br
 }
 
 function appendLocalBriefVersion(localIdx, changeNote) {
-  var saved = JSON.parse(localStorage.getItem("briefready-briefs") || "[]");
+  var saved = safeGetLocalBriefs();
   var item = saved[localIdx];
   if (!item) return;
   var versions = Array.isArray(item.versions) ? item.versions : [];
@@ -1606,9 +1908,10 @@ function appendLocalBriefVersion(localIdx, changeNote) {
   item.versions = versions;
   if (currentBaseline) item.baseline = JSON.parse(JSON.stringify(currentBaseline));
   saved[localIdx] = item;
-  localStorage.setItem("briefready-briefs", JSON.stringify(saved));
+  safeSetLocalBriefs(saved);
   briefVersions = versions;
   renderBriefHistory();
+  saveSessionState();
 }
 
 function toApiBaseline(b) {
@@ -1633,30 +1936,46 @@ function hydrateBaselineFromBackend(b) {
   };
 }
 
-function saveBriefLocal(title, reqText) {
-  var saved = JSON.parse(localStorage.getItem("briefready-briefs") || "[]");
-  if (currentLocalIdx != null && saved[currentLocalIdx]) {
-    var existing = saved[currentLocalIdx];
+function saveBriefLocal(title, reqText, offlineFallback) {
+  var saved = safeGetLocalBriefs();
+  var targetIdx = (currentLocalIdx != null && saved[currentLocalIdx]) ? currentLocalIdx : -1;
+  if (targetIdx === -1 && currentBriefId != null) {
+    targetIdx = saved.findIndex(function (item) { return item && item.id === currentBriefId; });
+  }
+  if (targetIdx === -1 && currentLocalUid) {
+    targetIdx = saved.findIndex(function (item) { return item && item.localUid === currentLocalUid; });
+  }
+
+  if (targetIdx > -1) {
+    currentLocalIdx = targetIdx;
+    var existing = saved[targetIdx];
+    currentLocalUid = existing.localUid || currentLocalUid || makeLocalUid();
+    existing.localUid = currentLocalUid;
     var existingVersions = Array.isArray(existing.versions) ? existing.versions : [];
     var latest = existingVersions[0];
     var changed = !latest || JSON.stringify(latest.fields) !== JSON.stringify(fields) || latest.title !== title;
     if (changed) {
-      appendLocalBriefVersion(currentLocalIdx, existingVersions.length ? "Brief updated" : "Initial brief saved");
+      appendLocalBriefVersion(targetIdx, existingVersions.length ? "Brief updated" : "Initial brief saved");
     } else {
       if (currentBaseline) {
         existing.baseline = JSON.parse(JSON.stringify(currentBaseline));
-        saved[currentLocalIdx] = existing;
-        localStorage.setItem("briefready-briefs", JSON.stringify(saved));
+        saved[targetIdx] = existing;
+        safeSetLocalBriefs(saved);
       }
       briefVersions = existingVersions;
       renderBriefHistory();
+      saveSessionState();
     }
-    toast("Brief saved to My Briefs.");
+    toast(offlineFallback ? "Server unreachable — saved locally in this browser." : "Brief saved to My Briefs.");
     return;
   }
 
+  var uid = currentLocalUid || makeLocalUid();
+  currentLocalUid = uid;
   var initialVersion = makeLocalVersionSnapshot(1, title, reqText, fields, score, questionsLeft, "Initial brief saved");
   saved.unshift({
+    id: currentBriefId != null ? currentBriefId : null,
+    localUid: uid,
     title: title,
     name: (fields.find(function (f) { return f.id === "business" && f.state !== "MISSING"; }) || {}).value || "Untitled brief",
     type: (fields.find(function (f) { return f.id === "projectType" && f.state !== "MISSING"; }) || {}).value || "Project",
@@ -1668,13 +1987,14 @@ function saveBriefLocal(title, reqText) {
     versions: [initialVersion],
     baseline: currentBaseline ? JSON.parse(JSON.stringify(currentBaseline)) : null
   });
-  localStorage.setItem("briefready-briefs", JSON.stringify(saved));
+  safeSetLocalBriefs(saved);
   currentLocalIdx = 0;
-  activeChatKey = "local:0";
+  if (currentBriefId == null) activeChatKey = "local:" + uid;
   briefVersions = [initialVersion];
   selectedVersionId = null;
   renderBriefHistory();
-  toast("Brief saved to My Briefs.");
+  saveSessionState();
+  toast(offlineFallback ? "Server unreachable — saved locally in this browser." : "Brief saved to My Briefs.");
 }
 
 function saveBrief() {
@@ -1740,13 +2060,15 @@ function saveBrief() {
         if (currentAmbiguityData && currentAmbiguityData.available) {
           currentAmbiguityBriefKey = "id:" + savedBrief.id;
         }
+        upsertLocalBriefMirror(savedBrief);
         loadBriefVersions(currentBriefId);
+        saveSessionState();
       }
       toast("Brief saved to My Briefs.");
     })
     .catch(function () {
       if (timerId) clearTimeout(timerId);
-      saveBriefLocal(title, reqText);
+      saveBriefLocal(title, reqText, true);
     })
     .finally(function () {
       savingBrief = false;
@@ -1763,18 +2085,31 @@ function formatSavedDate(isoOrText) {
   return isNaN(d.getTime()) ? String(isoOrText) : d.toLocaleString("en-IN");
 }
 
-function renderSavedLocal() {
-  var saved = JSON.parse(localStorage.getItem("briefready-briefs") || "[]");
+function renderSavedLocal(fromOfflineFallback) {
+  var saved = safeGetLocalBriefs();
   var wrap = document.getElementById("saved-wrap");
+  var statusEl = document.getElementById("saved-status");
+  if (fromOfflineFallback) {
+    setAlertWithRetry(
+      statusEl,
+      "Could not reach the server — showing briefs saved in this browser.",
+      "Retry",
+      renderSaved,
+      true
+    );
+  } else {
+    clearSavedAlertBanner();
+  }
   if (!saved.length) {
     wrap.innerHTML = '<div class="empty">No saved briefs yet. Generate a brief and hit Save brief.</div>';
     return;
   }
   wrap.innerHTML = saved.map(function (b, i) {
-    var title = b.title || (b.type + " for " + b.name);
+    var title = b.title || ((b.type || "Project") + " for " + (b.name || "Untitled brief"));
     var left = typeof b.questionsLeft === "number" ? b.questionsLeft : 0;
+    var itemScore = typeof b.score === "number" ? b.score : 0;
     return '<div class="saved-item" onclick="openLocalSaved(' + i + ')">' +
-      '<div class="saved-main"><div class="t">' + escapeHtml(title) + '</div><div class="m">' + escapeHtml(b.date || "") + " — " + b.score + "% complete, " + left + " question" + (left === 1 ? "" : "s") + ' left</div></div>' +
+      '<div class="saved-main"><div class="t">' + escapeHtml(title) + '</div><div class="m">' + escapeHtml(b.date || "") + " — " + escapeHtml(itemScore) + "% complete, " + escapeHtml(left) + " question" + (left === 1 ? "" : "s") + ' left</div></div>' +
       '<button type="button" class="btn ghost saved-delete-btn" data-id="' + i + '" data-local="1" data-title="' + escapeAttr(title) + '" aria-label="Delete ' + escapeAttr(title) + '" onclick="confirmDeleteSaved(event, this)">Delete</button>' +
       '</div>';
   }).join("");
@@ -1782,6 +2117,8 @@ function renderSavedLocal() {
 
 function renderSaved() {
   var wrap = document.getElementById("saved-wrap");
+  clearSavedAlertBanner();
+  if (wrap) wrap.innerHTML = '<div class="empty">Loading saved briefs…</div>';
   var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
   var timerId = controller ? setTimeout(function () { controller.abort(); }, 4000) : null;
 
@@ -1794,42 +2131,76 @@ function renderSaved() {
       return resp.json();
     })
     .then(function (items) {
+      clearSavedAlertBanner();
       if (!Array.isArray(items) || !items.length) {
+        syncLocalMirrorWithBackendList([]);
         wrap.innerHTML = '<div class="empty">No saved briefs yet. Generate a brief and hit Save brief.</div>';
         return;
       }
+      syncLocalMirrorWithBackendList(items);
       wrap.innerHTML = items.map(function (b) {
         var left = typeof b.questions_left === "number" ? b.questions_left : 0;
         var title = b.title || "Untitled brief";
-        return '<div class="saved-item" onclick="openSaved(' + b.id + ')">' +
-          '<div class="saved-main"><div class="t">' + escapeHtml(title) + '</div><div class="m">' + escapeHtml(formatSavedDate(b.created_at)) + " — " + b.score + "% complete, " + left + " question" + (left === 1 ? "" : "s") + ' left</div></div>' +
-          '<button type="button" class="btn ghost saved-delete-btn" data-id="' + b.id + '" data-local="0" data-title="' + escapeAttr(title) + '" aria-label="Delete ' + escapeAttr(title) + '" onclick="confirmDeleteSaved(event, this)">Delete</button>' +
+        var itemScore = typeof b.score === "number" ? b.score : 0;
+        return '<div class="saved-item" onclick="openSaved(' + Number(b.id) + ')">' +
+          '<div class="saved-main"><div class="t">' + escapeHtml(title) + '</div><div class="m">' + escapeHtml(formatSavedDate(b.created_at)) + " — " + escapeHtml(itemScore) + "% complete, " + escapeHtml(left) + " question" + (left === 1 ? "" : "s") + ' left</div></div>' +
+          '<button type="button" class="btn ghost saved-delete-btn" data-id="' + Number(b.id) + '" data-local="0" data-title="' + escapeAttr(title) + '" aria-label="Delete ' + escapeAttr(title) + '" onclick="confirmDeleteSaved(event, this)">Delete</button>' +
           '</div>';
       }).join("");
     })
     .catch(function () {
       if (timerId) clearTimeout(timerId);
-      renderSavedLocal();
+      renderSavedLocal(true);
     });
 }
 
 var pendingDeleteTarget = null;
 
+function clearActiveBriefIfDeleted(briefId, localIdx) {
+  var matchesBackend = briefId != null && currentBriefId === briefId;
+  var matchesLocal = localIdx != null && currentLocalIdx === localIdx;
+  if (!matchesBackend && !matchesLocal) return;
+  currentBriefId = null;
+  currentLocalIdx = null;
+  currentLocalUid = null;
+  briefGenerated = false;
+  briefVersions = [];
+  selectedVersionId = null;
+  briefDirty = false;
+  currentBaseline = null;
+  currentEstimate = null;
+  currentAmbiguityData = null;
+  renderBriefHistory();
+  saveSessionState();
+}
+
 function deleteLocalSaved(idx) {
-  var saved = JSON.parse(localStorage.getItem("briefready-briefs") || "[]");
+  var saved = safeGetLocalBriefs();
   if (idx >= 0 && idx < saved.length) {
     saved.splice(idx, 1);
-    localStorage.setItem("briefready-briefs", JSON.stringify(saved));
+    safeSetLocalBriefs(saved);
   }
-  renderSavedLocal();
+  clearActiveBriefIfDeleted(null, idx);
+  renderSavedLocal(false);
   toast("Brief deleted.");
 }
 
 function executeDeleteSaved(target) {
   if (!target) return;
+  var key = (target.isLocal ? "local:" : "id:") + target.id;
+  if (deletingBriefKeys[key]) return;
+
   if (target.isLocal) {
     deleteLocalSaved(target.id);
     return;
+  }
+
+  deletingBriefKeys[key] = true;
+  var btnSelector = '.saved-delete-btn[data-id="' + target.id + '"][data-local="0"]';
+  var btnEl = document.querySelector(btnSelector);
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.textContent = "Deleting…";
   }
 
   var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
@@ -1842,28 +2213,40 @@ function executeDeleteSaved(target) {
     .then(function (resp) {
       if (timerId) clearTimeout(timerId);
       if (!resp.ok && resp.status !== 404) throw new Error("Delete failed");
-      if (currentBriefId === target.id) {
-        currentBriefId = null;
-        briefVersions = [];
-        selectedVersionId = null;
-        renderBriefHistory();
-      }
+      removeLocalBriefMirrorById(target.id);
+      clearActiveBriefIfDeleted(target.id, null);
       renderSaved();
       toast("Brief deleted.");
     })
     .catch(function () {
       if (timerId) clearTimeout(timerId);
-      // Offline / unreachable backend fallback: remove from local saved list if present.
-      var saved = JSON.parse(localStorage.getItem("briefready-briefs") || "[]");
+      var saved = safeGetLocalBriefs();
       var idx = saved.findIndex(function (item) {
-        return item && (item.id === target.id || (target.title && item.title === target.title));
+        return item && item.id === target.id;
       });
       if (idx > -1) {
         saved.splice(idx, 1);
-        localStorage.setItem("briefready-briefs", JSON.stringify(saved));
+        safeSetLocalBriefs(saved);
+        clearActiveBriefIfDeleted(target.id, idx);
+        renderSavedLocal(true);
+        toast("Removed from this browser (server unreachable).");
+      } else {
+        var latestBtn = document.querySelector(btnSelector);
+        if (latestBtn) {
+          latestBtn.disabled = false;
+          latestBtn.textContent = "Delete";
+        }
+        setAlertWithRetry(
+          document.getElementById("saved-status"),
+          "Could not delete that brief — the server could not be reached.",
+          "Retry",
+          function () { executeDeleteSaved(target); },
+          false
+        );
       }
-      renderSavedLocal();
-      toast("Brief deleted.");
+    })
+    .finally(function () {
+      delete deletingBriefKeys[key];
     });
 }
 
@@ -1872,11 +2255,14 @@ function confirmDeleteSaved(event, btn) {
     event.preventDefault();
     event.stopPropagation();
   }
-  if (!btn) return;
+  if (!btn || btn.disabled) return;
   var id = Number(btn.getAttribute("data-id"));
   var isLocal = btn.getAttribute("data-local") === "1";
+  var key = (isLocal ? "local:" : "id:") + id;
+  if (deletingBriefKeys[key]) return;
   var title = btn.getAttribute("data-title") || "";
   var dialog = document.getElementById("delete-confirm-dialog");
+  if (dialog && dialog.open) return;
   var msgEl = document.getElementById("delete-confirm-msg");
   var label = title ? ("\u201C" + title + "\u201D") : "this brief";
   if (msgEl) {
@@ -1927,7 +2313,7 @@ function refreshBriefFromBanner() {
 function checkBriefUpdates() {
   if (!currentBriefId) return;
   var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-  var timerId = controller ? setTimeout(function () { controller.abort(); }, 15000) : null;
+  var timerId = controller ? setTimeout(function () { controller.abort(); }, 5000) : null;
   fetch(parseApiBase() + "/api/briefs/" + encodeURIComponent(currentBriefId), {
     signal: controller ? controller.signal : undefined
   })
@@ -1937,14 +2323,18 @@ function checkBriefUpdates() {
       return resp.json();
     })
     .then(function (b) {
-      hideBriefChecking();
       var changed = (typeof b.score === "number" && b.score !== score) ||
         (typeof b.questions_left === "number" && b.questions_left !== questionsLeft);
       if (changed) {
         document.getElementById("brief-update-banner").style.display = "flex";
       }
     })
-    .catch(function () { if (timerId) clearTimeout(timerId); hideBriefChecking(); });
+    .catch(function () {
+      if (timerId) clearTimeout(timerId);
+    })
+    .finally(function () {
+      hideBriefChecking();
+    });
 }
 document.addEventListener("visibilitychange", function () {
   if (document.hidden) return;
@@ -1958,19 +2348,23 @@ document.addEventListener("visibilitychange", function () {
 });
 
 function openLocalSaved(i) {
-  var saved = JSON.parse(localStorage.getItem("briefready-briefs") || "[]");
+  var saved = safeGetLocalBriefs();
   var b = saved[i];
-  if (!b) return;
-  fields = JSON.parse(JSON.stringify(b.fields));
-  score = b.score;
-  questionsLeft = b.questionsLeft;
-  currentBriefId = null;
+  if (!b) {
+    toast("Brief not found in browser storage.");
+    return false;
+  }
+  fields = JSON.parse(JSON.stringify(b.fields || []));
+  score = typeof b.score === "number" ? b.score : computeInitialScore(fields).score;
+  questionsLeft = typeof b.questionsLeft === "number" ? b.questionsLeft : computeInitialScore(fields).questionsLeft;
+  currentBriefId = b.id != null ? b.id : null;
   currentLocalIdx = i;
+  currentLocalUid = b.localUid || makeLocalUid();
   briefVersions = Array.isArray(b.versions) ? b.versions : [];
   selectedVersionId = null;
   currentBaseline = b.baseline ? JSON.parse(JSON.stringify(b.baseline)) : null;
   baselineMovedNote = "";
-  activeChatKey = "local:" + i;
+  activeChatKey = currentBriefId != null ? ("id:" + currentBriefId) : ("local:" + currentLocalUid);
   if (!chatHistoryByBrief[activeChatKey]) chatHistoryByBrief[activeChatKey] = [];
   currentRequestText = String(b.request || "").replace(/^\u201C|\u201D$/g, "");
   briefGenerated = true;
@@ -1981,9 +2375,13 @@ function openLocalSaved(i) {
   renderBriefHistory();
   requestAmbiguities();
   showView("brief");
+  return true;
 }
 
-function openSaved(id) {
+function openSaved(id, targetView) {
+  if (openingBriefId === id) return;
+  openingBriefId = id;
+  clearSavedAlertBanner();
   var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
   var timerId = controller ? setTimeout(function () { controller.abort(); }, 4000) : null;
 
@@ -1992,15 +2390,21 @@ function openSaved(id) {
   })
     .then(function (resp) {
       if (timerId) clearTimeout(timerId);
-      if (!resp.ok) throw new Error("Open failed");
+      if (!resp.ok) {
+        var err = new Error(resp.status === 404 || resp.status === 422 ? "not_found" : "open_failed");
+        err.status = resp.status;
+        throw err;
+      }
       return resp.json();
     })
     .then(function (b) {
+      openingBriefId = null;
       fields = (b.fields || []).map(normalizeBackendField);
       score = b.score;
       questionsLeft = b.questions_left;
       currentBriefId = b.id != null ? b.id : id;
       currentLocalIdx = null;
+      currentLocalUid = "id_" + currentBriefId;
       selectedVersionId = null;
       briefDirty = false;
       currentBaseline = hydrateBaselineFromBackend(b);
@@ -2012,15 +2416,50 @@ function openSaved(id) {
       document.getElementById("original-quote").textContent = quotePhrase(currentRequestText);
       document.getElementById("static-note").style.display = "none";
       dismissBriefBanner();
+      upsertLocalBriefMirror(b);
       renderBrief();
       renderBriefChat();
       loadBriefVersions(currentBriefId);
       requestAmbiguities();
-      showView("brief");
+      showView(targetView || "brief");
     })
-    .catch(function () {
+    .catch(function (err) {
       if (timerId) clearTimeout(timerId);
-      openLocalSaved(id);
+      openingBriefId = null;
+      var isNotFound = err && (err.status === 404 || err.status === 422);
+      if (isNotFound) {
+        removeLocalBriefMirrorById(id);
+        clearActiveBriefIfDeleted(id, null);
+        if (currentViewName !== "saved") {
+          showView("saved");
+        } else {
+          renderSaved();
+        }
+        setAlertWithRetry(
+          document.getElementById("saved-status"),
+          "This brief was not found — it may have been deleted.",
+          "Refresh list",
+          renderSaved,
+          false
+        );
+        toast("Brief not found — it may have been deleted.");
+        return;
+      }
+      var saved = safeGetLocalBriefs();
+      var localMatchIdx = saved.findIndex(function (item) { return item && item.id === id; });
+      if (localMatchIdx > -1 && openLocalSaved(localMatchIdx)) {
+        if (targetView && targetView !== "brief") showView(targetView);
+        toast("Server unreachable — opened saved copy from this browser.");
+        return;
+      }
+      setAlertWithRetry(
+        document.getElementById("saved-status"),
+        "Could not open that brief — the server could not be reached.",
+        "Retry",
+        function () { openSaved(id, targetView); },
+        false
+      );
+      toast("Could not reach the server.");
     });
 }
 
@@ -2083,6 +2522,7 @@ function refreshClientLinkQuestionHeader() {
 }
 
 function submitSingleClientLinkAnswer(briefId, fieldId, form, input, btn, errEl) {
+  if (form.dataset.submitting === "1" || btn.disabled) return;
   var answerText = input.value.trim();
   if (!answerText) {
     setQuestionFieldError(input, errEl, true);
@@ -2091,6 +2531,7 @@ function submitSingleClientLinkAnswer(briefId, fieldId, form, input, btn, errEl)
   }
   setQuestionFieldError(input, errEl, false);
   setClientLinkStatus("", false);
+  form.dataset.submitting = "1";
   btn.disabled = true;
   btn.textContent = "Saving…";
 
@@ -2108,7 +2549,9 @@ function submitSingleClientLinkAnswer(briefId, fieldId, form, input, btn, errEl)
       if (!resp.ok) {
         return resp.json().catch(function () { return null; }).then(function (errBody) {
           var msg = (errBody && errBody.error && errBody.error.message) ? errBody.error.message : "Could not save your answer.";
-          throw new Error(msg);
+          var err = new Error(msg);
+          err.isApiMessage = true;
+          throw err;
         });
       }
       return resp.json();
@@ -2132,9 +2575,13 @@ function submitSingleClientLinkAnswer(briefId, fieldId, form, input, btn, errEl)
     })
     .catch(function (err) {
       if (timerId) clearTimeout(timerId);
+      delete form.dataset.submitting;
       btn.disabled = false;
       btn.textContent = "Submit answer";
-      setClientLinkStatus((err && err.message) ? err.message : "Couldn't save your answer — please try again.", true);
+      var friendlyMsg = (err && err.isApiMessage && err.message)
+        ? err.message
+        : "Could not reach the server — please check your connection and try again.";
+      setClientLinkStatus(friendlyMsg, true);
     });
 }
 
@@ -2218,6 +2665,39 @@ function loadClientLinkQuestions(briefId) {
   if (forEl) forEl.textContent = "Loading brief details…";
   if (bodyEl) bodyEl.innerHTML = '<div class="empty">Loading questions…</div>';
 
+  function renderClientNotFound() {
+    if (headingEl) headingEl.textContent = "Brief not found";
+    if (forEl) forEl.textContent = "This brief link was not found.";
+    if (bodyEl) {
+      bodyEl.innerHTML = "";
+      var msg = document.createElement("div");
+      msg.className = "empty";
+      msg.textContent = "This brief does not exist or may have been deleted.";
+      var actionRow = document.createElement("div");
+      actionRow.className = "row";
+      var homeBtn = document.createElement("button");
+      homeBtn.type = "button";
+      homeBtn.className = "btn secondary";
+      homeBtn.textContent = "Open BriefReady";
+      homeBtn.addEventListener("click", function () {
+        var base = (window.location.origin && window.location.origin !== "null")
+          ? (window.location.origin + (window.location.pathname || "/"))
+          : window.location.href.split("?")[0].split("#")[0];
+        var currentParams = new URLSearchParams(window.location.search);
+        var apiOverride = currentParams.get("api");
+        window.location.href = apiOverride ? (base + "?api=" + encodeURIComponent(apiOverride)) : base;
+      });
+      actionRow.appendChild(homeBtn);
+      bodyEl.appendChild(msg);
+      bodyEl.appendChild(actionRow);
+    }
+  }
+
+  if (!/^\d+$/.test(String(briefId || ""))) {
+    renderClientNotFound();
+    return;
+  }
+
   var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
   var timerId = controller ? setTimeout(function () { controller.abort(); }, 8000) : null;
 
@@ -2227,7 +2707,7 @@ function loadClientLinkQuestions(briefId) {
     .then(function (resp) {
       if (timerId) clearTimeout(timerId);
       if (!resp.ok) {
-        var notFound = resp.status === 404;
+        var notFound = resp.status === 404 || resp.status === 422;
         var err = new Error(notFound ? "not_found" : "load_failed");
         err.status = resp.status;
         throw err;
@@ -2241,20 +2721,18 @@ function loadClientLinkQuestions(briefId) {
     })
     .catch(function (err) {
       if (timerId) clearTimeout(timerId);
-      var isNotFound = err && err.status === 404;
-      if (headingEl) headingEl.textContent = "Couldn't load the questions";
-      if (forEl) {
-        forEl.textContent = isNotFound
-          ? "This brief link was not found."
-          : "The backend could not be reached right now.";
+      var isNotFound = err && (err.status === 404 || err.status === 422);
+      if (isNotFound) {
+        renderClientNotFound();
+        return;
       }
+      if (headingEl) headingEl.textContent = "Couldn't load the questions";
+      if (forEl) forEl.textContent = "The backend could not be reached right now.";
       if (bodyEl) {
         bodyEl.innerHTML = "";
         var msg = document.createElement("div");
         msg.className = "empty";
-        msg.textContent = isNotFound
-          ? "Couldn't load the questions — this brief link may have been deleted or does not exist."
-          : "Couldn't load the questions. Please check your connection and try again.";
+        msg.textContent = "Couldn't load the questions. Please check your connection and try again.";
         var retryRow = document.createElement("div");
         retryRow.className = "row";
         var retryBtn = document.createElement("button");
@@ -2285,15 +2763,27 @@ function initClientLinkMode() {
 initClientLinkMode();
 
 /* ---------- Ask AI about this brief (Brief Review only) ---------- */
-function setBriefChatStatus(message) {
+function setBriefChatStatus(message, onRetry) {
   var el = document.getElementById("brief-chat-status");
   if (!el) return;
+  el.innerHTML = "";
+  el.classList.remove("alert-with-retry");
   if (!message) {
     el.hidden = true;
-    el.textContent = "";
     return;
   }
-  el.textContent = message;
+  var span = document.createElement("span");
+  span.textContent = message;
+  el.appendChild(span);
+  if (typeof onRetry === "function") {
+    el.classList.add("alert-with-retry");
+    var retryBtn = document.createElement("button");
+    retryBtn.type = "button";
+    retryBtn.className = "btn secondary";
+    retryBtn.textContent = "Retry";
+    retryBtn.addEventListener("click", onRetry);
+    el.appendChild(retryBtn);
+  }
   el.hidden = false;
 }
 
@@ -2401,8 +2891,10 @@ function acceptChatSuggestion(turnIdx, sugIdx) {
   }
 
   setBriefChatStatus("");
+  suggestion.status = "saving";
+  renderBriefChat();
   var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-  var timerId = controller ? setTimeout(function () { controller.abort(); }, 5000) : null;
+  var timerId = controller ? setTimeout(function () { controller.abort(); }, 6000) : null;
 
   fetch(parseApiBase() + "/api/briefs/" + encodeURIComponent(currentBriefId), {
     method: "PATCH",
@@ -2423,6 +2915,7 @@ function acceptChatSuggestion(turnIdx, sugIdx) {
       score = updated.score;
       questionsLeft = updated.questions_left;
       suggestion.status = "accepted";
+      upsertLocalBriefMirror(updated);
       renderBrief();
       renderBriefChat();
       loadBriefVersions(currentBriefId);
@@ -2430,7 +2923,11 @@ function acceptChatSuggestion(turnIdx, sugIdx) {
     })
     .catch(function () {
       if (timerId) clearTimeout(timerId);
-      setBriefChatStatus("AI is unavailable right now — could not save that update to the server.");
+      suggestion.status = "pending";
+      renderBriefChat();
+      setBriefChatStatus("Could not save that update to the server.", function () {
+        acceptChatSuggestion(turnIdx, sugIdx);
+      });
     });
 }
 
@@ -2510,20 +3007,22 @@ function renderBriefChat() {
           card.appendChild(reasonEl);
         }
 
-        if (sug.status === "pending") {
+        if (sug.status === "pending" || sug.status === "saving") {
           var actions = document.createElement("div");
           actions.className = "field-actions";
 
           var acceptBtn = document.createElement("button");
           acceptBtn.type = "button";
           acceptBtn.className = "btn secondary";
-          acceptBtn.textContent = "Accept";
+          acceptBtn.textContent = sug.status === "saving" ? "Saving…" : "Accept";
+          acceptBtn.disabled = sug.status === "saving";
           acceptBtn.addEventListener("click", function () { acceptChatSuggestion(turnIdx, sugIdx); });
 
           var rejectBtn = document.createElement("button");
           rejectBtn.type = "button";
           rejectBtn.className = "btn ghost";
           rejectBtn.textContent = "Reject";
+          rejectBtn.disabled = sug.status === "saving";
           rejectBtn.addEventListener("click", function () { rejectChatSuggestion(turnIdx, sugIdx); });
 
           actions.appendChild(acceptBtn);
@@ -2548,18 +3047,21 @@ function renderBriefChat() {
   });
 }
 
-function sendBriefChatMessage() {
+function sendBriefChatMessage(retryText) {
+  if (briefChatInFlight) return;
   var input = document.getElementById("brief-chat-input");
   var sendBtn = document.getElementById("brief-chat-send");
   if (!input || !sendBtn) return;
 
-  var messageText = input.value.trim();
+  var isRetry = typeof retryText === "string" && retryText.trim().length > 0;
+  var messageText = isRetry ? retryText.trim() : input.value.trim();
   if (!messageText) {
     setBriefChatInputError(true);
     input.focus();
     return;
   }
 
+  briefChatInFlight = true;
   setBriefChatInputError(false);
   setBriefChatStatus("");
   sendBtn.disabled = true;
@@ -2570,14 +3072,16 @@ function sendBriefChatMessage() {
     .filter(function (t) { return (t.role === "user" || t.role === "assistant") && t.text; })
     .map(function (t) { return { role: t.role, text: t.text }; });
 
-  chatHistoryByBrief[activeChatKey].push({ role: "user", text: messageText });
-  input.value = "";
-  renderBriefChat();
+  if (!isRetry) {
+    chatHistoryByBrief[activeChatKey].push({ role: "user", text: messageText });
+    input.value = "";
+    renderBriefChat();
+  }
 
   ensureBackendBriefForChat()
     .then(function (briefId) {
       var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-      var timerId = controller ? setTimeout(function () { controller.abort(); }, 20000) : null;
+      var timerId = controller ? setTimeout(function () { controller.abort(); }, 15000) : null;
 
       return fetch(parseApiBase() + "/api/briefs/" + encodeURIComponent(briefId) + "/chat", {
         method: "POST",
@@ -2594,6 +3098,7 @@ function sendBriefChatMessage() {
       });
     })
     .then(function (data) {
+      lastFailedChatMessage = "";
       var suggestions = Array.isArray(data.suggestions)
         ? data.suggestions.map(function (s) {
             return {
@@ -2610,11 +3115,16 @@ function sendBriefChatMessage() {
         suggestions: suggestions
       });
       renderBriefChat();
+      saveSessionState();
     })
     .catch(function () {
-      setBriefChatStatus("AI is unavailable right now.");
+      lastFailedChatMessage = messageText;
+      setBriefChatStatus("AI is unavailable right now.", function () {
+        if (lastFailedChatMessage) sendBriefChatMessage(lastFailedChatMessage);
+      });
     })
     .finally(function () {
+      briefChatInFlight = false;
       sendBtn.disabled = false;
       sendBtn.textContent = "Send";
     });
@@ -2680,14 +3190,10 @@ function levelChipClass(level) {
   return "assumed";
 }
 
-function renderEstimateUnavailable(message, isInfo) {
+function renderEstimateUnavailable(message, isInfo, onRetry) {
   var statusEl = document.getElementById("estimate-status");
   var bodyEl = document.getElementById("estimate-body");
-  if (statusEl) {
-    statusEl.textContent = message;
-    statusEl.classList.toggle("info", Boolean(isInfo));
-    statusEl.hidden = false;
-  }
+  setAlertWithRetry(statusEl, message, "Retry", onRetry, isInfo);
   if (bodyEl) bodyEl.innerHTML = "";
 }
 
@@ -2854,9 +3360,11 @@ function requestEstimate() {
       if (seq !== estimateRequestSeq) return;
       estimateAbortController = null;
       currentEstimate = null;
-      renderEstimateUnavailable("Estimate unavailable — backend is down", false);
+      renderEstimateUnavailable("Estimate unavailable — could not reach the server.", false, requestEstimate);
       if (!currentBaseline) {
         renderScopeCreep({ has_baseline: false, status_label: "Generate an estimate first to set the scope baseline" });
+      } else {
+        renderScopeCreep(computeLocalScopeCreep(currentBaseline, fields, getHourlyRate()));
       }
     });
 }
@@ -3066,6 +3574,8 @@ function syncInitialBriefBaseline(briefId, rate) {
           hourly_rate: data.hourly_rate || rate,
           set_at: data.baseline_set_at || new Date().toISOString()
         };
+        mirrorBriefBaselineInLocal(briefId, currentBaseline);
+        saveSessionState();
       }
       renderScopeCreep(data);
     })
@@ -3110,6 +3620,7 @@ function handleEstimateForScopeBaseline(data) {
 }
 
 function resetScopeBaseline() {
+  if (resettingBaseline) return;
   if (!currentEstimate || !currentEstimate.can_estimate) {
     toast("Generate an estimate first to set the scope baseline.");
     return;
@@ -3120,16 +3631,25 @@ function resetScopeBaseline() {
   var movedHoursTxt = formatHoursRangeText(currentEstimate.hours_min, currentEstimate.hours_max, false);
 
   if (currentBriefId != null) {
+    resettingBaseline = true;
     var briefIdForReq = currentBriefId;
     var btn = document.getElementById("scope-reset-btn");
-    if (btn) btn.disabled = true;
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Resetting…";
+    }
+
+    var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timerId = controller ? setTimeout(function () { controller.abort(); }, 8000) : null;
 
     fetch(parseApiBase() + "/api/briefs/" + encodeURIComponent(briefIdForReq) + "/baseline", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reset: true, hourly_rate: rate })
+      body: JSON.stringify({ reset: true, hourly_rate: rate }),
+      signal: controller ? controller.signal : undefined
     })
       .then(function (resp) {
+        if (timerId) clearTimeout(timerId);
         if (!resp.ok) throw new Error("Baseline reset failed");
         return resp.json();
       })
@@ -3143,14 +3663,21 @@ function resetScopeBaseline() {
           set_at: data.baseline_set_at || new Date().toISOString()
         };
         baselineMovedNote = "Baseline updated to current scope (" + movedHoursTxt + ") at " + movedAtLabel + ".";
+        mirrorBriefBaselineInLocal(briefIdForReq, currentBaseline);
         renderScopeCreep(data);
+        saveSessionState();
         toast("Scope baseline reset to current brief.");
       })
       .catch(function () {
-        toast("Could not reset baseline on the server.");
+        if (timerId) clearTimeout(timerId);
+        toast("Could not reset baseline — server unreachable. Try again.");
       })
       .finally(function () {
-        if (btn) btn.disabled = !(currentEstimate && currentEstimate.can_estimate);
+        resettingBaseline = false;
+        if (btn) {
+          btn.textContent = "Reset baseline";
+          btn.disabled = !(currentEstimate && currentEstimate.can_estimate);
+        }
       });
     return;
   }
@@ -3163,14 +3690,15 @@ function resetScopeBaseline() {
     set_at: new Date().toISOString()
   };
   if (currentLocalIdx != null) {
-    var saved = JSON.parse(localStorage.getItem("briefready-briefs") || "[]");
+    var saved = safeGetLocalBriefs();
     if (saved[currentLocalIdx]) {
       saved[currentLocalIdx].baseline = JSON.parse(JSON.stringify(currentBaseline));
-      localStorage.setItem("briefready-briefs", JSON.stringify(saved));
+      safeSetLocalBriefs(saved);
     }
   }
   baselineMovedNote = "Baseline updated to current scope (" + movedHoursTxt + ") at " + movedAtLabel + ".";
   requestScopeCreep();
+  saveSessionState();
   toast("Scope baseline reset to current brief.");
 }
 
@@ -3188,6 +3716,7 @@ function resetScopeBaseline() {
     }
     setHourlyRateError(false);
     lastValidHourlyRate = parsed;
+    saveSessionState();
     clearTimeout(estimateRateTimer);
     if (immediate) {
       if (briefGenerated) requestEstimate();
@@ -3223,15 +3752,11 @@ function setAmbiguityUpdatingNote(show, text) {
   noteEl.hidden = !show;
 }
 
-function renderAmbiguityUnavailable(message, isInfo) {
+function renderAmbiguityUnavailable(message, isInfo, onRetry) {
   var statusEl = document.getElementById("ambiguity-status");
   var bodyEl = document.getElementById("ambiguity-body");
   setAmbiguityUpdatingNote(false);
-  if (statusEl) {
-    statusEl.textContent = message;
-    statusEl.classList.toggle("info", Boolean(isInfo));
-    statusEl.hidden = false;
-  }
+  setAlertWithRetry(statusEl, message, "Retry", onRetry, isInfo);
   if (bodyEl) bodyEl.innerHTML = "";
 }
 
@@ -3362,7 +3887,7 @@ function requestAmbiguities() {
 
   if (refreshBtn) refreshBtn.disabled = true;
 
-  var retryDelays = [500, 1000, 2000];
+  var retryDelays = [500, 1000];
   var payloadBody = JSON.stringify({
     request_text: currentRequestText || "",
     fields: fields.map(toApiField),
@@ -3374,7 +3899,7 @@ function requestAmbiguities() {
 
     var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
     ambiguityAbortController = controller;
-    var timerId = controller ? setTimeout(function () { controller.abort(); }, 18000) : null;
+    var timerId = controller ? setTimeout(function () { controller.abort(); }, 10000) : null;
 
     fetch(parseApiBase() + "/api/ambiguities", {
       method: "POST",
@@ -3406,10 +3931,8 @@ function requestAmbiguities() {
         if (seq !== ambiguityRequestSeq) return;
         ambiguityAbortController = null;
 
-        var isTransient = Boolean(
-          err && (err.transient || err.name === "AbortError" || err instanceof TypeError || !err.status)
-        );
-        if (isTransient && attemptIdx < retryDelays.length) {
+        var isTransientHttp = Boolean(err && err.transient);
+        if (isTransientHttp && attemptIdx < retryDelays.length) {
           if (preserveExisting) {
             setAmbiguityUpdatingNote(true, "Updating ambiguities…");
           } else {
@@ -3426,7 +3949,11 @@ function requestAmbiguities() {
         if (refreshBtn) refreshBtn.disabled = false;
         currentAmbiguityData = null;
         currentAmbiguityBriefKey = null;
-        renderAmbiguityUnavailable("Ambiguity check unavailable — AI is down", false);
+        renderAmbiguityUnavailable(
+          "Ambiguity check unavailable — AI is unreachable right now.",
+          false,
+          requestAmbiguities
+        );
       });
   }
 
@@ -3434,51 +3961,61 @@ function requestAmbiguities() {
 }
 
 /* ---------- Brief History & Versions (Brief Review) ---------- */
-function setHistoryStatus(message) {
-  var el = document.getElementById("brief-history-status");
-  if (!el) return;
-  if (!message) {
-    el.hidden = true;
-    el.textContent = "";
-    return;
-  }
-  el.textContent = message;
-  el.hidden = false;
+function setHistoryStatus(message, onRetry) {
+  setAlertWithRetry(document.getElementById("brief-history-status"), message, "Retry", onRetry, false);
 }
 
 function persistBriefFieldChange(changeNote) {
+  saveSessionState();
   if (currentBriefId != null) {
     briefDirty = true;
     var briefIdForReq = currentBriefId;
-    var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-    var timerId = controller ? setTimeout(function () { controller.abort(); }, 6000) : null;
+    var snapshotFields = fields.map(toApiField);
+    var snapshotTitle = briefShortTitle() || undefined;
+    upsertLocalBriefMirror({
+      id: briefIdForReq,
+      title: snapshotTitle || "Untitled brief",
+      request_text: currentRequestText,
+      fields: snapshotFields,
+      score: score,
+      questions_left: questionsLeft
+    });
 
-    fetch(parseApiBase() + "/api/briefs/" + encodeURIComponent(briefIdForReq), {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        fields: fields.map(toApiField),
-        title: briefShortTitle() || undefined,
-        change_note: changeNote || undefined
-      }),
-      signal: controller ? controller.signal : undefined
-    })
-      .then(function (resp) {
-        if (timerId) clearTimeout(timerId);
-        if (!resp.ok) throw new Error("Update failed");
-        return resp.json();
+    patchQueue = patchQueue.then(function () {
+      if (currentBriefId !== briefIdForReq) return;
+      var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      var timerId = controller ? setTimeout(function () { controller.abort(); }, 6000) : null;
+
+      return fetch(parseApiBase() + "/api/briefs/" + encodeURIComponent(briefIdForReq), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fields: snapshotFields,
+          title: snapshotTitle,
+          change_note: changeNote || undefined
+        }),
+        signal: controller ? controller.signal : undefined
       })
-      .then(function (updated) {
-        if (currentBriefId !== briefIdForReq) return;
-        briefDirty = false;
-        score = updated.score;
-        questionsLeft = updated.questions_left;
-        updateScore();
-        loadBriefVersions(briefIdForReq);
-      })
-      .catch(function () {
-        if (timerId) clearTimeout(timerId);
-      });
+        .then(function (resp) {
+          if (timerId) clearTimeout(timerId);
+          if (!resp.ok) throw new Error("Update failed");
+          return resp.json();
+        })
+        .then(function (updated) {
+          if (currentBriefId !== briefIdForReq) return;
+          briefDirty = false;
+          score = updated.score;
+          questionsLeft = updated.questions_left;
+          upsertLocalBriefMirror(updated);
+          updateScore();
+          saveSessionState();
+          loadBriefVersions(briefIdForReq);
+        })
+        .catch(function () {
+          if (timerId) clearTimeout(timerId);
+          toast("Saved locally — could not reach the server to sync.");
+        });
+    });
     return;
   }
 
@@ -3513,12 +4050,21 @@ function loadBriefVersions(briefId) {
       if (selectedVersionId != null && !briefVersions.some(function (v) { return v.id === selectedVersionId; })) {
         selectedVersionId = null;
       }
+      mirrorBriefVersionsInLocal(briefId, briefVersions);
       renderBriefHistory();
     })
     .catch(function () {
       if (timerId) clearTimeout(timerId);
       if (currentBriefId !== briefId) return;
-      setHistoryStatus("Could not load version history from the server.");
+      var saved = safeGetLocalBriefs();
+      var localMatch = saved.find(function (item) { return item && item.id === briefId; });
+      if (localMatch && Array.isArray(localMatch.versions) && localMatch.versions.length) {
+        briefVersions = localMatch.versions;
+        renderBriefHistory();
+      }
+      setHistoryStatus("Could not load version history from the server.", function () {
+        loadBriefVersions(briefId);
+      });
     });
 }
 
@@ -3690,10 +4236,18 @@ function renderBriefHistory() {
   renderVersionPreview();
 }
 
+function setRestoreButtonsDisabled(disabled) {
+  document.querySelectorAll(".history-restore-btn, #history-preview-restore-btn").forEach(function (b) {
+    b.disabled = disabled;
+  });
+}
+
 function restoreBriefVersion(v) {
-  if (!v) return;
+  if (!v || restoringVersion) return;
 
   if (currentBriefId != null) {
+    restoringVersion = true;
+    setRestoreButtonsDisabled(true);
     var briefIdForReq = currentBriefId;
     setHistoryStatus("");
     var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
@@ -3714,18 +4268,27 @@ function restoreBriefVersion(v) {
         score = updated.score;
         questionsLeft = updated.questions_left;
         selectedVersionId = null;
+        upsertLocalBriefMirror(updated);
         renderBrief();
         loadBriefVersions(briefIdForReq);
         toast("Restored v" + v.version_number + " as a new version.");
       })
       .catch(function () {
         if (timerId) clearTimeout(timerId);
-        setHistoryStatus("Could not restore that version right now.");
+        setHistoryStatus("Could not restore that version right now.", function () {
+          restoreBriefVersion(v);
+        });
+      })
+      .finally(function () {
+        restoringVersion = false;
+        setRestoreButtonsDisabled(false);
       });
     return;
   }
 
   if (currentLocalIdx != null) {
+    restoringVersion = true;
+    setRestoreButtonsDisabled(true);
     fields = JSON.parse(JSON.stringify(v.fields || []));
     var localCalc = computeInitialScore(fields);
     score = localCalc.score;
@@ -3734,8 +4297,82 @@ function restoreBriefVersion(v) {
     renderBrief();
     appendLocalBriefVersion(currentLocalIdx, "Restored from v" + v.version_number);
     toast("Restored v" + v.version_number + " as a new version.");
+    restoringVersion = false;
+    setRestoreButtonsDisabled(false);
   }
 }
+
+(function restoreSessionState() {
+  if (document.body.classList.contains("client-mode")) return;
+  var raw = null;
+  try {
+    raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
+  } catch (_e) {
+    raw = null;
+  }
+  if (!raw) return;
+
+  var saved = null;
+  try {
+    saved = JSON.parse(raw);
+  } catch (_e) {
+    return;
+  }
+  if (!saved || typeof saved !== "object") return;
+
+  if (typeof saved.hourlyRate === "number" && saved.hourlyRate >= 1) {
+    lastValidHourlyRate = Math.round(saved.hourlyRate);
+    var rateInput = document.getElementById("hourly-rate-input");
+    if (rateInput) rateInput.value = String(lastValidHourlyRate);
+  }
+
+  if (saved.briefGenerated && Array.isArray(saved.fields) && saved.fields.length) {
+    fields = saved.fields;
+    score = typeof saved.score === "number" ? saved.score : computeInitialScore(fields).score;
+    questionsLeft = typeof saved.questionsLeft === "number" ? saved.questionsLeft : computeInitialScore(fields).questionsLeft;
+    currentBriefId = saved.currentBriefId != null ? saved.currentBriefId : null;
+    currentLocalIdx = saved.currentLocalIdx != null ? saved.currentLocalIdx : null;
+    currentLocalUid = saved.currentLocalUid || null;
+    currentRequestText = saved.currentRequestText || "";
+    currentBaseline = saved.currentBaseline || null;
+    activeChatKey = saved.activeChatKey || (currentBriefId != null ? ("id:" + currentBriefId) : "draft");
+    if (Array.isArray(saved.chatHistory)) {
+      chatHistoryByBrief[activeChatKey] = saved.chatHistory;
+    }
+    briefGenerated = true;
+    var quoteEl = document.getElementById("original-quote");
+    if (quoteEl) quoteEl.textContent = quotePhrase(currentRequestText);
+    if (currentLocalIdx != null) {
+      var localList = safeGetLocalBriefs();
+      if (localList[currentLocalIdx] && Array.isArray(localList[currentLocalIdx].versions)) {
+        briefVersions = localList[currentLocalIdx].versions;
+      }
+    } else if (currentBriefId != null) {
+      var syncedList = safeGetLocalBriefs();
+      var syncedMatch = syncedList.find(function (item) { return item && item.id === currentBriefId; });
+      if (syncedMatch && Array.isArray(syncedMatch.versions)) {
+        briefVersions = syncedMatch.versions;
+      }
+    }
+
+    var targetView = (saved.view === "brief" || saved.view === "client" || saved.view === "saved" || saved.view === "paste")
+      ? saved.view
+      : "brief";
+    renderBrief();
+    renderBriefChat();
+    renderBriefHistory();
+    showView(targetView, true);
+
+    if (currentBriefId != null && (targetView === "brief" || targetView === "client")) {
+      openSaved(currentBriefId, targetView);
+    }
+    return;
+  }
+
+  if (saved.view === "saved") {
+    showView("saved", true);
+  }
+})();
 </script>
 </body>
 </html>

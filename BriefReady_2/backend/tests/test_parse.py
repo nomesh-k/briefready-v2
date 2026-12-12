@@ -222,3 +222,53 @@ def test_parse_endpoint_three_messages_and_ignores_model_score() -> None:
             )
     finally:
         app.dependency_overrides.clear()
+
+
+def test_parse_rejects_empty_and_oversized_request_text() -> None:
+    """POST /api/parse rejects blank and oversized (>10,000 chars) request_text with 422."""
+    for bad_text in ("", "   \n\t  ", "a" * 10_001, " " * 15_001):
+        resp = client.post("/api/parse", json={"request_text": bad_text})
+        assert resp.status_code == 422
+        payload = resp.json()
+        assert payload["error"]["code"] == "validation_error"
+
+
+def test_parse_accepts_5000_chars_and_special_characters() -> None:
+    """POST /api/parse handles 5,000-char text, emojis, quotes, <script> tags, and line breaks cleanly."""
+    tricky_text = (
+        'I need a "website" for my boutique\n'
+        "<script>alert('xss')</script>\n"
+        "🚀🔥💡 " + ("extra detail " * 400)
+    )[:5000]
+    assert len(tricky_text) == 5000
+
+    mock_fields = [
+        {"id": "projectType", "section": "Project goal", "label": "Project type", "value": "Website", "state": "CONFIRMED", "source": "website", "question": None, "note": None},
+        {"id": "business", "section": "Business", "label": "Business", "value": "Boutique", "state": "CONFIRMED", "source": "for my boutique", "question": None, "note": None},
+        {"id": "customers", "section": "Business", "label": "Target customers", "value": "", "state": "MISSING", "source": None, "question": "Who are your target customers?", "note": None},
+        {"id": "features", "section": "Features", "label": "Features needed", "value": "", "state": "MISSING", "source": None, "question": "What features do you need?", "note": None},
+        {"id": "featureDetails", "section": "Features", "label": "Feature details", "value": "", "state": "MISSING", "source": None, "question": "Any feature details?", "note": None},
+        {"id": "pages", "section": "Pages & content", "label": "Pages needed", "value": "", "state": "MISSING", "source": None, "question": "Which pages do you need?", "note": None},
+        {"id": "style", "section": "Style direction", "label": "Style", "value": "", "state": "MISSING", "source": None, "question": "What style do you want?", "note": None},
+        {"id": "budget", "section": "Budget", "label": "Budget", "value": "", "state": "MISSING", "source": None, "question": "What is your budget?", "note": None},
+        {"id": "launchDate", "section": "Timeline", "label": "Launch date", "value": "", "state": "MISSING", "source": None, "question": "Launch date?", "note": None},
+    ]
+    mock_response = httpx.Response(
+        status_code=200,
+        json={"candidates": [{"content": {"parts": [{"text": json.dumps({"fields": mock_fields})}]}}]},
+    )
+
+    app.dependency_overrides[get_settings] = lambda: _settings_with_key("test-key-placeholder")
+    try:
+        with patch(
+            "app.services.gemini_parser.httpx.AsyncClient.post",
+            new=AsyncMock(return_value=mock_response),
+        ):
+            resp = client.post("/api/parse", json={"request_text": tricky_text})
+    finally:
+        app.dependency_overrides.clear()
+
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["score"] == 51  # 7 missing * 7 = 49 -> 51
+    assert data["questions_left"] == 7
